@@ -54,12 +54,14 @@ export async function createPhotoStage(engine, el, images, { bg = '#e9eaee', rad
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const loader = new THREE.TextureLoader();
+  const cache = new Map();
   const texs = await Promise.all(images.map(async src => {
     const t = await loader.loadAsync(src);
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     t.minFilter = THREE.LinearMipmapLinearFilter;
     return t;
   }));
+  images.forEach((src, i) => cache.set(src, Promise.resolve(texs[i])));
   const mat = new THREE.ShaderMaterial({
     vertexShader: vert, fragmentShader: frag, depthTest: false,
     uniforms: {
@@ -137,10 +139,35 @@ export async function createPhotoStage(engine, el, images, { bg = '#e9eaee', rad
       mat.uniforms.uB.value = texs[i];
       state.mix = 0; state.mixTarget = 1;
     },
-    /** replace a texture slot (e.g. a recoloured variant) */
-    async swap(i, src) {
-      const t = await loader.loadAsync(src); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-      texs[i] = t; this.show(i);
-    }
+    /** replace a texture slot (e.g. a recoloured variant) and show it */
+    async swap(i, src) { await this.setSlot(i, src); this.show(i); },
+    /** replace a texture slot; if that slot is on screen, flow into the new one */
+    async setSlot(i, src) {
+      const t = await getTex(src);
+      const vis = state.mix > 0.5 ? mat.uniforms.uB.value : mat.uniforms.uA.value;
+      const wasVisible = vis === texs[i];
+      texs[i] = t;
+      if (wasVisible && vis !== t) { mat.uniforms.uA.value = vis; mat.uniforms.uB.value = t; state.mix = 0; state.mixTarget = 1; }
+      trim();
+    },
+    /** warm the cache so a swap is instant */
+    preload(src) { return getTex(src); }
   };
+
+  // small LRU of loaded variants (each photo is ~7 MB on the GPU)
+  function getTex(src) {
+    if (cache.has(src)) { const p = cache.get(src); cache.delete(src); cache.set(src, p); return p; }
+    const p = loader.loadAsync(src).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
+    cache.set(src, p);
+    return p;
+  }
+  async function trim() {
+    if (cache.size <= 6) return;
+    const inUse = t => texs.includes(t) || mat.uniforms.uA.value === t || mat.uniforms.uB.value === t;
+    for (const [k, p] of [...cache.entries()]) {
+      if (cache.size <= 6) break;
+      const t = await p;
+      if (!inUse(t)) { cache.delete(k); t.dispose(); }
+    }
+  }
 }

@@ -151,8 +151,9 @@ export async function createLookbook(engine, el, items, { bg = '#e8e9ed', onPick
       const vel = (state.angle - prev) / Math.max(dt, 1e-3);
       ring.rotation.y = state.angle;
       const small = isSmall();
-      camera.position.set(engine.pointer.nx * 0.25, 0.15 + engine.pointer.ny * 0.12, R + (small ? 9.2 : 6.6));
-      camera.lookAt(0, 0, 0);
+      const lift = small ? 0.1 : 0.34;   // keeps the front panel clear of the heading
+      camera.position.set(engine.pointer.nx * 0.25, 0.15 + lift + engine.pointer.ny * 0.12, R + (small ? 9.2 : 7.2));
+      camera.lookAt(0, lift, 0);
       // which panel faces us?
       let best = -1, bd = 1e9;
       meshes.forEach((m, i) => {

@@ -3,7 +3,7 @@
    Prices, currency and delivery options are placeholders —
    edit them here.
    ========================================================= */
-import { SOCK_BASES, THREADS, sockImages } from './data.js';
+import { SOCK_BASES, THREADS, THREAD_ORDER, sockImages } from './data.js';
 
 export const CURRENCY = 'Rs';
 const LOCALE = 'en-US';
@@ -16,7 +16,7 @@ const BOXER = ['S', 'M', 'L', 'XL', 'XXL'];
 export const SOCK_SIZES = ['UK 6–11'];
 
 export const PRODUCTS = [
-  { id: 'boxer', name: 'Signature Boxer Brief', price: 2490, sizes: BOXER, img: 'assets/img/shop-boxer.webp', alt: 'assets/img/shop-boxer3.webp', note: 'White · Royal Blue diamond' },
+  { id: 'boxer', name: 'Signature Boxer Brief', price: 2490, sizes: BOXER, threads: THREAD_ORDER, dot: '#f4f4f2', img: 'assets/img/boxer/photoA-royal-blue.webp' },
   { id: 'socks-white', name: 'Crew Sock 3-Pack — White', price: 1990, sizes: SOCK_SIZES, base: 'white' },
   { id: 'socks-black', name: 'Crew Sock 3-Pack — Black', price: 1990, sizes: SOCK_SIZES, base: 'black' }
 ];
@@ -24,6 +24,12 @@ export const PRODUCTS = [
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const byId = id => PRODUCTS.find(p => p.id === id);
+/** thread colours a product comes in, and the photos for one of them */
+export const threadsFor = p => p.base ? SOCK_BASES[p.base].threads : (p.threads || []);
+export function imagesFor(p, t) {
+  if (p.base) { const im = sockImages(p.base, t); return { main: im.flat, alt: im.single || im.emb }; }
+  return { main: `assets/img/boxer/photoA-${t}.webp`, alt: `assets/img/boxer/callout-${t}.webp` };
+}
 export const money = n => `${CURRENCY} ${n.toLocaleString(LOCALE)}`;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = {
@@ -100,21 +106,17 @@ export function initShop({ lock, unlock } = {}) {
   /* ---------- product grid ---------- */
   const cardState = {};
   function cardHTML(p) {
-    if (!p.base) {
-      return `<article class="card" data-id="${p.id}">
-        <div class="card__media"><img src="${p.img}" alt="Written ${esc(p.name)}" loading="lazy"><img src="${p.alt}" alt="" loading="lazy">
-          <div class="card__quick"><p>Quick add — pick a size</p><div class="sizes">${p.sizes.map(s => `<button class="size" data-quick="${p.id}" data-size="${s}">${s}</button>`).join('')}</div></div></div>
-        <div class="card__meta"><b>${esc(p.name)}</b><span>${money(p.price)}</span></div>
-        <div class="card__opts"><small>${esc(p.note)}</small></div>
-      </article>`;
-    }
-    const B = SOCK_BASES[p.base], t0 = B.threads[0], im = sockImages(p.base, t0);
+    const threads = threadsFor(p), t0 = threads[0], im = imagesFor(p, t0);
+    const dotBase = p.base ? SOCK_BASES[p.base].base : p.dot;
     cardState[p.id] = t0;
-    return `<article class="card" data-id="${p.id}">
-      <div class="card__media"><img class="card__main" src="${im.flat}" alt="Written ${esc(p.name)}, ${THREADS[t0].name} diamond" loading="lazy"><img class="card__alt" src="${im.single || im.emb}" alt="" loading="lazy">
-        <div class="card__quick"><p>Quick add — 3 pairs, one size</p><div class="sizes"><button class="size size--wide" data-quick="${p.id}" data-size="${SOCK_SIZES[0]}">Add 3 pairs · ${SOCK_SIZES[0]}</button></div></div></div>
+    const quick = p.base
+      ? `<p>Quick add — 3 pairs, one size</p><div class="sizes"><button class="size size--wide" data-quick="${p.id}" data-size="${SOCK_SIZES[0]}">Add 3 pairs · ${SOCK_SIZES[0]}</button></div>`
+      : `<p>Quick add — pick a size</p><div class="sizes">${p.sizes.map(s => `<button class="size" data-quick="${p.id}" data-size="${s}">${s}</button>`).join('')}</div>`;
+    return `<article class="card ${p.base ? '' : 'card--boxer'}" data-id="${p.id}">
+      <div class="card__media"><img class="card__main" src="${im.main}" alt="Written ${esc(p.name)}, ${THREADS[t0].name} diamond" loading="lazy"><img class="card__alt" src="${im.alt}" alt="" loading="lazy">
+        <div class="card__quick">${quick}</div></div>
       <div class="card__meta"><b>${esc(p.name)}</b><span>${money(p.price)}</span></div>
-      <div class="card__opts"><div class="card__dots" role="radiogroup" aria-label="Diamond thread colour">${B.threads.map((t, i) => `<button class="${i ? '' : 'is-active'}" data-card="${p.id}" data-thread="${t}" style="--b:${B.base};--c:${THREADS[t].hex}" role="radio" aria-checked="${i === 0}" aria-label="${THREADS[t].name}" title="${THREADS[t].name}"><i></i></button>`).join('')}</div><small class="card__thread">${THREADS[t0].name}</small></div>
+      <div class="card__opts"><div class="card__dots" role="radiogroup" aria-label="Diamond thread colour">${threads.map((t, i) => `<button class="${i ? '' : 'is-active'}" data-card="${p.id}" data-thread="${t}" style="--b:${dotBase};--c:${THREADS[t].hex}" role="radio" aria-checked="${i === 0}" aria-label="${THREADS[t].name}" title="${THREADS[t].name}"><i></i></button>`).join('')}</div><small class="card__thread">${THREADS[t0].name}</small></div>
     </article>`;
   }
   $('#grid').innerHTML = PRODUCTS.map(cardHTML).join('');
@@ -124,18 +126,15 @@ export function initShop({ lock, unlock } = {}) {
       const card = dot.closest('.card'), p = byId(dot.dataset.card), t = dot.dataset.thread;
       cardState[p.id] = t;
       $$('.card__dots button', card).forEach(b => { const on = b === dot; b.classList.toggle('is-active', on); b.setAttribute('aria-checked', on); });
-      const im = sockImages(p.base, t);
+      const im = imagesFor(p, t);
       const main = $('.card__main', card), alt = $('.card__alt', card);
-      main.src = im.flat; main.alt = `Written ${p.name}, ${THREADS[t].name} diamond`; alt.src = im.single || im.emb;
+      main.src = im.main; main.alt = `Written ${p.name}, ${THREADS[t].name} diamond`; alt.src = im.alt;
       $('.card__thread', card).textContent = THREADS[t].name;
       return;
     }
     const q = e.target.closest('[data-quick]'); if (!q) return;
-    const p = byId(q.dataset.quick);
-    if (p.base) {
-      const t = cardState[p.id];
-      add(p.id, q.dataset.size, 1, `${THREADS[t].name} diamond`, sockImages(p.base, t).flat);
-    } else add(p.id, q.dataset.size, 1, 'White');
+    const p = byId(q.dataset.quick), t = cardState[p.id];
+    add(p.id, q.dataset.size, 1, `${THREADS[t].name} diamond`, imagesFor(p, t).main);
   });
 
   /* ---------- checkout ---------- */

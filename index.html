@@ -72,9 +72,15 @@
           <p class="lede">Ribbed leg, a shaped heel, and the Written signature in raised embroidery — finished with a diamond in your thread colour. Scroll for the details, or grab it and spin.</p>
         </div>
 
-        <div class="hotspot" data-i="0"><span class="hotspot__dot"></span><span class="hotspot__line"></span><span class="hotspot__text"><b>Premium embroidery</b>Exact logo. Raised stitching.</span></div>
-        <div class="hotspot" data-i="1"><span class="hotspot__dot"></span><span class="hotspot__line"></span><span class="hotspot__text"><b>Ribbed leg</b>Knit ribs from cuff to ankle.</span></div>
-        <div class="hotspot" data-i="2"><span class="hotspot__dot"></span><span class="hotspot__line"></span><span class="hotspot__text"><b>Shaped heel</b>With a knit mesh panel on top.</span></div>
+        <div class="sock__details" id="sockDetails" aria-live="polite">
+          <div class="detail" data-i="0"><p class="detail__n">Detail 1 / 3</p><h3 class="detail__h">Signed<br> <em>in thread.</em></h3><p class="detail__p">The Written signature is embroidered in raised satin stitch, never printed, and finished with a diamond in your thread colour.</p></div>
+          <div class="detail" data-i="1"><p class="detail__n">Detail 2 / 3</p><h3 class="detail__h">Ribbed,<br> <em>cuff to ankle.</em></h3><p class="detail__p">A folded welt at the top, then deep knit ribs all the way down the leg.</p></div>
+          <div class="detail" data-i="2"><p class="detail__n">Detail 3 / 3</p><h3 class="detail__h">Built for<br> <em>the foot.</em></h3><p class="detail__p">A shaped heel, cushioned heel and toe zones, and a mesh panel across the top of the foot.</p></div>
+        </div>
+
+        <div class="hotspot hotspot--left" data-i="0"><span class="hotspot__dot"></span><span class="hotspot__line"></span><span class="hotspot__text"><b>Raised embroidery</b>Satin stitch</span></div>
+        <div class="hotspot" data-i="1"><span class="hotspot__dot"></span><span class="hotspot__line"></span><span class="hotspot__text"><b>Rib knit</b>Cuff to ankle</span></div>
+        <div class="hotspot" data-i="2"><span class="hotspot__dot"></span><span class="hotspot__line"></span><span class="hotspot__text"><b>Shaped heel</b>Cushioned zones</span></div>
 
         <figure class="real" id="sockRealCard">
           <img id="sockReal" src="assets/img/socks/flat-white-royal-blue.webp" alt="Real photo: white Written crew socks with royal blue diamond">
@@ -167,6 +173,7 @@
         <h2 class="signed__word">Signed<span class="signed__dot" id="signedDot"></span></h2>
         <p class="signed__sub">Every pair carries the mark — in <b id="signedColour">Royal Blue</b>.</p>
         <div class="chips" id="threadChips" role="radiogroup" aria-label="Thread colours"></div>
+        <button class="btn btn--light signed__shop" id="signedShop" hidden>Shop this colour</button>
       </div>
       <figure class="stitch" id="stitchCard">
         <img id="stitchImg" src="assets/img/socks/thread-white-royal-blue.webp" alt="">
