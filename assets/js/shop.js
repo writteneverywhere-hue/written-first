@@ -3,7 +3,7 @@
    Prices, currency and delivery options are placeholders —
    edit them here.
    ========================================================= */
-import { SOCK_BASES, THREADS, THREAD_ORDER, sockImages } from './data.js';
+import { SOCK_BASES, THREADS, sockImages } from './data.js';
 
 export const CURRENCY = 'Rs';
 const LOCALE = 'en-US';
@@ -12,11 +12,9 @@ const SHIPPING = [
   { id: 'express', name: 'Express delivery', note: '1–2 working days', price: 600 },
   { id: 'cod', name: 'Cash on delivery', note: 'Pay when it arrives (demo)', price: 300 }
 ];
-const BOXER = ['S', 'M', 'L', 'XL', 'XXL'];
 export const SOCK_SIZES = ['UK 6–11'];
 
 export const PRODUCTS = [
-  { id: 'boxer', name: 'Signature Boxer Brief', price: 2490, sizes: BOXER, threads: THREAD_ORDER, dot: '#f4f4f2', img: 'assets/img/boxer/photoA-royal-blue.webp' },
   { id: 'socks-white', name: 'Crew Sock 3-Pack — White', price: 1990, sizes: SOCK_SIZES, base: 'white' },
   { id: 'socks-black', name: 'Crew Sock 3-Pack — Black', price: 1990, sizes: SOCK_SIZES, base: 'black' }
 ];
@@ -25,11 +23,8 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const byId = id => PRODUCTS.find(p => p.id === id);
 /** thread colours a product comes in, and the photos for one of them */
-export const threadsFor = p => p.base ? SOCK_BASES[p.base].threads : (p.threads || []);
-export function imagesFor(p, t) {
-  if (p.base) { const im = sockImages(p.base, t); return { main: im.flat, alt: im.single || im.emb }; }
-  return { main: `assets/img/boxer/photoA-${t}.webp`, alt: `assets/img/boxer/callout-${t}.webp` };
-}
+export const threadsFor = p => SOCK_BASES[p.base].threads;
+export function imagesFor(p, t) { const im = sockImages(p.base, t); return { main: im.flat, alt: im.single || im.emb }; }
 export const money = n => `${CURRENCY} ${n.toLocaleString(LOCALE)}`;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = {
@@ -46,7 +41,7 @@ export function toast(msg) {
 }
 
 export function initShop({ lock, unlock } = {}) {
-  let cart = store.get('written_cart_v3', []);
+  let cart = store.get('written_cart_v3', []).filter(l => byId(l.id));
   const cartEl = $('#cart'), scrim = $('#scrim');
 
   const subtotal = () => cart.reduce((s, l) => s + (byId(l.id)?.price || 0) * l.qty, 0);
@@ -107,12 +102,10 @@ export function initShop({ lock, unlock } = {}) {
   const cardState = {};
   function cardHTML(p) {
     const threads = threadsFor(p), t0 = threads[0], im = imagesFor(p, t0);
-    const dotBase = p.base ? SOCK_BASES[p.base].base : p.dot;
+    const dotBase = SOCK_BASES[p.base].base;
     cardState[p.id] = t0;
-    const quick = p.base
-      ? `<p>Quick add — 3 pairs, one size</p><div class="sizes"><button class="size size--wide" data-quick="${p.id}" data-size="${SOCK_SIZES[0]}">Add 3 pairs · ${SOCK_SIZES[0]}</button></div>`
-      : `<p>Quick add — pick a size</p><div class="sizes">${p.sizes.map(s => `<button class="size" data-quick="${p.id}" data-size="${s}">${s}</button>`).join('')}</div>`;
-    return `<article class="card ${p.base ? '' : 'card--boxer'}" data-id="${p.id}">
+    const quick = `<p>Quick add — 3 pairs, one size</p><div class="sizes"><button class="size size--wide" data-quick="${p.id}" data-size="${SOCK_SIZES[0]}">Add 3 pairs · ${SOCK_SIZES[0]}</button></div>`;
+    return `<article class="card" data-id="${p.id}">
       <div class="card__media"><img class="card__main" src="${im.main}" alt="Written ${esc(p.name)}, ${THREADS[t0].name} diamond" loading="lazy"><img class="card__alt" src="${im.alt}" alt="" loading="lazy">
         <div class="card__quick">${quick}</div></div>
       <div class="card__meta"><b>${esc(p.name)}</b><span>${money(p.price)}</span></div>

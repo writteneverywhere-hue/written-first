@@ -8,7 +8,6 @@ import { Engine, isTouch, isSmall, reduceMotion, damp, clamp } from './gl/engine
 import { createHero } from './gl/hero.js';
 import { createSockStage } from './gl/sockStage.js';
 import { createPouchStage } from './gl/pouchStage.js';
-import { createPhotoStage } from './gl/photoStage.js';
 import { createLookbook } from './gl/lookbook.js';
 import { createSigned } from './gl/signed.js';
 import { initShop, byId, toast, SOCK_SIZES } from './shop.js';
@@ -84,18 +83,16 @@ marquee.innerHTML = [0, 1].map(() => THREAD_ORDER.map(k => `<span>${THREADS[k].n
 
 /* ================= lookbook data ================= */
 const LOOK_ITEMS = [
-  { src: 'assets/img/boxer/photoA-royal-blue.webp', title: 'Boxer Brief · Royal Blue', shop: 'boxer', thread: 'royal-blue' },
   { src: 'assets/img/socks/single-white-royal-blue.webp', title: 'White · Royal Blue', shop: 'socks-white', thread: 'royal-blue' },
   { src: 'assets/img/socks/full-black-deep-sapphire.webp', title: 'Black · Deep Sapphire', shop: 'socks-black', thread: 'deep-sapphire' },
   { src: 'assets/img/pouch.webp', title: 'The pouch — 3 pairs', shop: 'socks-white', thread: 'royal-blue' },
   { src: 'assets/img/socks/single-white-emerald.webp', title: 'White · Emerald Green', shop: 'socks-white', thread: 'emerald' },
-  { src: 'assets/img/boxer/callout-emerald.webp', title: 'Boxer Brief · Emerald Green', shop: 'boxer', thread: 'emerald' },
   { src: 'assets/img/socks/single-black-gun-metallic.webp', title: 'Black · Gun Metallic', shop: 'socks-black', thread: 'gun-metallic' },
   { src: 'assets/img/socks/full-white-red.webp', title: 'White · Red', shop: 'socks-white', thread: 'red' },
   { src: 'assets/img/socks/full-black-classic-white.webp', title: 'Black · Classic White', shop: 'socks-black', thread: 'classic-white' },
   { src: 'assets/img/socks/single-white-black.webp', title: 'White · Black', shop: 'socks-white', thread: 'black' },
-  { src: 'assets/img/boxer/callout-red.webp', title: 'Boxer Brief · Red', shop: 'boxer', thread: 'red' },
-  { src: 'assets/img/boxer/photoB-royal-blue.webp', title: 'The waistband', shop: 'boxer', thread: 'royal-blue' }
+  { src: 'assets/img/socks/full-black-red.webp', title: 'Black · Red', shop: 'socks-black', thread: 'red' },
+  { src: 'assets/img/socks/full-black-custom.webp', title: 'Black · Custom Colour Match', shop: 'socks-black', thread: 'custom' }
 ];
 let lookFront = 0;
 function onLookFront(i) {
@@ -123,7 +120,6 @@ function flat(name) {
   if (name === 'hero') flatImg($('#top'), 'assets/logo-diamond.svg', 'flat--logo', 'Written');
   if (name === 'sock') { flatImg($('#sockStage'), sockImages(sock.base, sock.thread).single || sockImages(sock.base, sock.thread).full, 'flat--sock', 'Written crew sock').id = 'sockFlat'; $('#sockStage').classList.add('is-flat'); }
   if (name === 'pouch') flatImg($('#pouchStage'), 'assets/img/pouch.webp', 'flat--pouch', 'Written 3-pack pouch');
-  if (name === 'boxer') flatImg($('#boxerMedia'), boxerPhoto('A', boxerThread), 'flat--boxer', 'Written boxer brief').id = 'boxerFlat';
   if (name === 'look') {
     const row = document.createElement('div'); row.className = 'flat flat--look';
     row.innerHTML = LOOK_ITEMS.map((it, i) => `<button data-i="${i}"><img src="${it.src}" alt="${it.title}" loading="lazy"><span>${it.title}</span></button>`).join('');
@@ -140,7 +136,7 @@ async function build3D() {
   catch (err) {
     console.warn('WebGL unavailable — showing the flat version.', err);
     document.documentElement.classList.add('no-gl');
-    ['hero', 'sock', 'pouch', 'boxer', 'look'].forEach(flat);
+    ['hero', 'sock', 'pouch', 'look'].forEach(flat);
     return;
   }
   progress(16);
@@ -148,7 +144,6 @@ async function build3D() {
     ['hero', () => createHero(engine, $('#top')), 36],
     ['sock', () => createSockStage(engine, $('#sockStage'), $$('#sockStage .hotspot')), 52],
     ['pouch', () => createPouchStage(engine, $('#pouchStage')), 60],
-    ['boxer', () => createPhotoStage(engine, $('#boxerMedia'), [boxerPhoto('A', 'royal-blue'), boxerPhoto('B', 'royal-blue')], { radius: 0.035 }), 70],
     ['look', () => createLookbook(engine, $('#lookStage'), LOOK_ITEMS, { bg: '#e9eaee', onFront: onLookFront, onPick: onLookPick }), 90],
     ['signed', () => createSigned(engine, $('#signed'), $('#signedDot'), { onColour: onSignedColour, wordEl: $('.signed__word') }), 96]
   ];
@@ -196,47 +191,6 @@ $('#sockAdd').addEventListener('click', () => {
 });
 renderSockSwatches();
 
-/* ================= boxer ================= */
-$$('.sizes').forEach(group => group.addEventListener('click', e => {
-  const b = e.target.closest('.size'); if (!b || b.dataset.quick) return;
-  $$('.size', group).forEach(x => x.classList.toggle('is-active', x === b));
-}));
-const chosen = sel => $(`${sel} .size.is-active`)?.dataset.size;
-$('#boxerAdd').addEventListener('click', () => {
-  const s = chosen('#boxerSizes');
-  if (!s) { $$('#boxerSizes .size').forEach(b => { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }); toast('Pick a size first'); return; }
-  shop.add('boxer', s, 1, `${THREADS[boxerThread].name} diamond`, boxerPhoto('A', boxerThread));
-});
-$('#sizeGuideLink').addEventListener('click', e => { e.preventDefault(); const d = $('#sizeGuide'); d.showModal && d.showModal(); });
-/* boxer thread colours: the waistband diamond in every thread colour (mockups made from the real photos) */
-let boxerThread = 'royal-blue', boxerLensT = 0;
-function boxerPhoto(which, t) { return `assets/img/boxer/photo${which}-${t}.webp`; }
-function renderBoxerSwatches() {
-  $('#boxerThreads').innerHTML = THREAD_ORDER.map(t => swatchHTML('white', t, t === boxerThread)).join('');
-  $('#boxerThreadName').textContent = THREADS[boxerThread].name;
-}
-$('#boxerThreadLabel').hidden = false; $('#boxerThreads').hidden = false;
-renderBoxerSwatches();
-$('#boxerThreads').addEventListener('click', e => {
-  const b = e.target.closest('.swatch'); if (!b || b.dataset.thread === boxerThread) return;
-  boxerThread = b.dataset.thread;
-  renderBoxerSwatches();
-  const bf = $('#boxerFlat'); if (bf) bf.src = boxerPhoto('A', boxerThread);
-  const ph = scenes.boxer; if (!ph) return;
-  ph.setSlot(0, boxerPhoto('A', boxerThread));
-  ph.setSlot(1, boxerPhoto('B', boxerThread));
-  // swing the magnifier onto the diamond so the new colour is obvious
-  ph.state.autoLens = { x: 0.765, y: 0.345 };
-  clearTimeout(boxerLensT);
-  boxerLensT = setTimeout(() => { if (ph.state.autoLens && boxerStepNow() === 4) ph.state.autoLens = null; }, 2200);
-});
-const BOXER_HOTSPOTS = [
-  { x: 0.3, y: 0.335, img: 'A' },    // waistband
-  { x: 0.7, y: 0.475, img: 'A', lens: { x: 0.745, y: 0.348 } },   // logo + diamond (label sits under the lens)
-  { x: 0.5, y: 0.56, img: 'A' },     // pouch
-  { x: 0.83, y: 0.292, img: 'B', flip: true } // pull
-];
-
 /* ================= signed / thread colours ================= */
 const chips = $('#threadChips');
 chips.innerHTML = THREAD_ORDER.map(k => `<button class="chip" data-thread="${k}" role="radio" aria-checked="false" style="--c:${THREADS[k].hex}"><i></i>${THREADS[k].name}</button>`).join('');
@@ -282,12 +236,8 @@ function flyToCart(fromEl, colour) {
     .to(gem, { scale: 0.2, rotate: 405, opacity: 0, duration: 0.3, ease: 'power2.in' }, 0.62);
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest('#sockAdd, #boxerAdd, [data-quick]'); if (!t) return;
-  let colour = THREADS['royal-blue'].hex;
-  if (t.id === 'sockAdd') colour = THREADS[sock.thread].hex;
-  else if (t.dataset.quick) colour = THREADS[shop.cardState[t.dataset.quick]].hex;
-  else if (t.id === 'boxerAdd' && !chosen('#boxerSizes')) return;
-  if (t.id === 'boxerAdd') colour = THREADS[boxerThread].hex;
+  const t = e.target.closest('#sockAdd, [data-quick]'); if (!t) return;
+  const colour = THREADS[t.id === 'sockAdd' ? sock.thread : shop.cardState[t.dataset.quick]].hex;
   flyToCart(t, colour);
 }, true);
 
@@ -313,7 +263,6 @@ if (!isTouch) {
 }
 
 /* ================= scroll choreography ================= */
-let boxerStepNow = () => -1;
 function setupScroll() {
   ScrollTrigger.create({ trigger: '#top', start: 'top top', end: 'bottom top', onUpdate: s => { if (scenes.hero) scenes.hero.state.scroll = s.progress; } });
 
@@ -334,26 +283,6 @@ function setupScroll() {
   });
   ScrollTrigger.create({ trigger: '#pouch', start: 'top bottom', end: 'bottom top', onUpdate: s => { if (scenes.pouch) scenes.pouch.state.progress = s.progress; } });
 
-  // boxer photo story
-  const bSteps = $$('#boxerSteps li'), bHs = $$('#boxerMedia .bhs'), bBuy = $('#boxerBuy');
-  const bBounds = [0.2, 0.42, 0.6, 0.8];
-  let bStep = -1;
-  boxerStepNow = () => bStep;
-  ScrollTrigger.create({
-    trigger: '#boxer', start: 'top top', end: 'bottom bottom',
-    onUpdate: s => {
-      const p = s.progress;
-      const idx = bBounds.findIndex(b => p < b); const cur = idx === -1 ? 4 : idx;
-      if (cur === bStep) return;
-      bStep = cur;
-      bSteps.forEach((li, i) => { li.classList.toggle('is-active', i === cur); li.classList.toggle('is-done', i < cur); });
-      bHs.forEach((h, i) => h.classList.toggle('is-on', i === cur));
-      bBuy.classList.toggle('is-on', cur === 4);
-      const ph = scenes.boxer; if (!ph) return;
-      ph.show(cur === 3 ? 1 : 0);
-      ph.state.autoLens = cur === 1 ? BOXER_HOTSPOTS[1].lens : null;
-    }
-  });
   ScrollTrigger.create({ trigger: '#look', start: 'top top', end: 'bottom bottom', onUpdate: s => { if (scenes.look) scenes.look.state.progress = s.progress; } });
   ScrollTrigger.create({ trigger: '#signed', start: 'top bottom', end: 'bottom top', onUpdate: s => { if (scenes.signed) scenes.signed.state.progress = s.progress; } });
 
@@ -409,16 +338,6 @@ gsap.ticker.add((time, deltaMS) => {
   if (half > 0 && -mqX > half) mqX += half;
   marquee.style.transform = `translate3d(${mqX}px,0,0)`;
   if (engine) engine.render(time, dt);
-  // boxer hotspots stay pinned to points in the photo
-  const ph = scenes.boxer;
-  if (ph && ph.state.rect) {
-    const r = ph.state.rect;
-    $$('#boxerMedia .bhs').forEach((h, i) => {
-      const hs = BOXER_HOTSPOTS[i]; const p = ph.project(hs.x, hs.y, hs.img);
-      h.style.transform = `translate3d(${p.x * r.width}px,${p.y * r.height}px,0)`;
-      h.classList.toggle('flip', !!hs.flip || p.x > 0.62);
-    });
-  }
 });
 gsap.ticker.lagSmoothing(500, 33);
 

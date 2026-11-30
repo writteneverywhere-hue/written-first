@@ -1,6 +1,6 @@
 # Written — website prototype
 
-Interactive 3D prototype for **Written** (crew socks & boxer briefs). Static site, no build step. Every push to `main` deploys on Vercel.
+Interactive 3D prototype for **Written** high crew socks. Static site, no build step. Every push to `main` deploys straight to the live site (https://written-first.vercel.app — public, no login).
 
 ## What's inside
 | Section | What it does |
@@ -8,10 +8,9 @@ Interactive 3D prototype for **Written** (crew socks & boxer briefs). Static sit
 | Hero | 3D embroidered **Written** logo with a refracting diamond, floating knit socks in the real colourways and gems in every thread colour; reacts to cursor and scroll |
 | 01 The Crew Sock | Pinned, scroll-driven 3D tour (embroidery → ribs → heel) with large captions and live hotspots, then a configurator: white/black sock × diamond thread colour, with the matching real product photo. Changing colour sends a dye line down the sock and a burst of diamonds |
 | 02 The Pouch | The 3-pack pouch in 3D with a foil glint; tilt with the cursor |
-| 03 The Boxer Brief | The real product photos in WebGL: liquid transitions, a magnifier lens on the embroidery, hotspots pinned to the photo, and the waistband diamond in all 8 thread colours |
-| 04 Lookbook | 3D ring of curved photo panels; scroll/drag to turn, click to shop |
-| 05 Thread colours | Diamond rain in every thread colour with real physics: sweep the gems with the cursor, pick a colour to flood the rain, then shop it |
-| 06 Shop | Product grid with thread-colour dots, hover image swap and quick add; cart drawer; 3-step **demo** checkout (no payments connected) |
+| 03 Lookbook | 3D ring of curved photo panels; scroll/drag to turn, click to shop |
+| 04 Thread colours | Diamond rain in every thread colour with real physics: sweep the gems with the cursor, pick a colour to flood the rain, then shop it |
+| 05 Shop | Product grid with thread-colour dots, hover image swap and quick add; cart drawer; 3-step **demo** checkout (no payments connected) |
 
 ## How the 3D works
 - **three.js r187** (vendored in `assets/vendor/three`). One shared WebGL renderer draws every 3D section into its own area of the page (scissor views), so the page only has one GPU context.
@@ -24,7 +23,8 @@ Interactive 3D prototype for **Written** (crew socks & boxer briefs). Static sit
 - Prices, currency, delivery options, products: `assets/js/shop.js`.
 - Thread colours, sock bases and which threads go with which base: `assets/js/data.js`.
 - Colours & fonts: top of `assets/css/style.css`.
-- Product photos: `assets/img/socks/` (real sock photos), `assets/img/boxer/` (boxer photos with the diamond recoloured per thread — mockups made from the real photo), `assets/img/pouch*.webp`.
+- Product photos: `assets/img/socks/` (real sock photos), `assets/img/pouch*.webp`.
+- Boxers are off this page for now (they'll get their own page). Their mockups stay in `assets/img/boxer/` and the photo viewer with the magnifier lens in `assets/js/gl/photoStage.js`, ready to reuse.
 - To use a real 3D product model later: drop a `.glb` in `assets/models/` — `GLTFLoader` is already vendored.
 
 `dev/` holds a debug page and is excluded from deploys (`.vercelignore`).

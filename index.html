@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Written — Comfort, signed.</title>
-  <meta name="description" content="Written. Crew socks and boxer briefs, signed with raised embroidery and a diamond in your thread colour.">
+  <meta name="description" content="Written. High crew socks, signed with raised embroidery and a diamond in your thread colour.">
   <meta name="theme-color" content="#e9eaee">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Written">
   <meta property="og:title" content="Written — Comfort, signed.">
-  <meta property="og:description" content="Crew socks and boxer briefs, signed with raised embroidery and a diamond in your thread colour.">
+  <meta property="og:description" content="High crew socks, signed with raised embroidery and a diamond in your thread colour.">
   <meta property="og:image" content="https://written-first.vercel.app/assets/og.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -44,9 +44,9 @@
     <a href="#top" class="nav__logo" aria-label="Written — home"><img class="logo-ink" src="assets/logo.svg" alt="Written"><img class="logo-white" src="assets/logo-white.svg" alt=""></a>
     <nav class="nav__links" aria-label="Main">
       <a href="#sock">Socks</a>
-      <a href="#boxer">Boxers</a>
-      <a href="#signed">Colours</a>
+      <a href="#pouch">Pouch</a>
       <a href="#look">Lookbook</a>
+      <a href="#signed">Colours</a>
       <a href="#shop">Shop</a>
     </nav>
     <button class="nav__cart" id="cartBtn" aria-label="Open cart"><span>Cart</span><span class="nav__count" id="cartCount">0</span></button>
@@ -55,7 +55,7 @@
   <main>
     <!-- ================= HERO ================= -->
     <section class="hero" id="top">
-      <div class="hero__meta hero__meta--l"><span>Crew socks &amp; boxer briefs</span><span>Drop 01</span></div>
+      <div class="hero__meta hero__meta--l"><span>High crew socks</span><span>Drop 01</span></div>
       <div class="hero__meta hero__meta--r"><span>Raised embroidery</span><span>8 thread colours</span></div>
       <div class="hero__bottom">
         <h1 class="hero__title" id="heroTitle"><span class="w">Comfort,</span> <em class="w">signed.</em></h1>
@@ -69,7 +69,7 @@
     <!-- ================= MANIFESTO ================= -->
     <section class="manifesto" id="manifesto">
       <p class="kicker"><span>00</span> Written</p>
-      <p class="manifesto__text" id="manifestoText">Written makes the things you wear closest to you — high crew socks and boxer briefs — and <em>signs</em> every piece. The logo is stitched in, raised, and finished with a single diamond in the thread colour of your choice.</p>
+      <p class="manifesto__text" id="manifestoText">Written makes high crew socks, the pair you reach for every day, and <em>signs</em> every one. The logo is stitched in, raised, and finished with a single diamond in the thread colour of your choice.</p>
     </section>
 
     <!-- ================= SOCK (pinned 3D tour + configurator) ================= -->
@@ -132,43 +132,16 @@
     <!-- ================= MARQUEE ================= -->
     <div class="marquee" aria-hidden="true"><div class="marquee__track" id="marquee"></div></div>
 
-    <!-- ================= BOXER (pinned photo story) ================= -->
-    <section class="boxer" id="boxer">
-      <div class="stage boxer__stage" id="boxerStage">
-        <div class="boxer__copy" id="boxerCopy">
-          <p class="kicker"><span>03</span> The Boxer Brief</p>
-          <h2 class="h2 split">Signed at<br><em>the waist.</em></h2>
-          <p class="lede" id="boxerLede">White boxer brief, signature waistband: Written front and centre, the diamond right beside it.</p>
-        </div>
-        <div class="boxer__media" id="boxerMedia" data-cursor="Inspect">
-          <div class="bhs" data-i="0"><i></i><span><b>Signature waistband</b>The mark, front and centre.</span></div>
-          <div class="bhs" data-i="1"><i></i><span><b>Embroidered logo</b>Raised stitching + the diamond.</span></div>
-          <div class="bhs" data-i="2"><i></i><span><b>Contoured pouch</b>Shaped front panel.</span></div>
-          <div class="bhs" data-i="3"><i></i><span><b>Pull. Let go.</b>Still signed.</span></div>
-          <p class="boxer__hint">Hover to inspect the stitching</p>
-        </div>
-        <div class="buy boxer__buy" id="boxerBuy">
-          <div class="buy__head"><span>Signature Boxer Brief</span><b>Rs 2,490</b></div>
-          <div class="buy__label" id="boxerThreadLabel" hidden>Diamond thread <span id="boxerThreadName">Royal Blue</span></div>
-          <div class="swatches" id="boxerThreads" hidden></div>
-          <div class="buy__label">Size <a href="#" class="buy__link" id="sizeGuideLink">Size guide</a></div>
-          <div class="sizes" id="boxerSizes"><button class="size" data-size="S">S</button><button class="size" data-size="M">M</button><button class="size" data-size="L">L</button><button class="size" data-size="XL">XL</button><button class="size" data-size="XXL">XXL</button></div>
-          <button class="btn btn--dark btn--block" id="boxerAdd">Add to cart</button>
-        </div>
-        <ol class="steps-rail" id="boxerSteps" aria-hidden="true"><li>Waistband</li><li>Embroidery</li><li>Fit</li><li>Stretch</li><li>Shop</li></ol>
-      </div>
-    </section>
-
     <!-- ================= LOOKBOOK (pinned 3D ring) ================= -->
     <section class="look" id="look">
       <div class="stage look__stage" id="lookStage" data-cursor="Drag">
         <div class="look__head">
-          <p class="kicker"><span>04</span> Lookbook</p>
+          <p class="kicker"><span>03</span> Lookbook</p>
           <h2 class="h2 split">The whole <em>range.</em></h2>
         </div>
         <div class="look__caption" id="lookCaption">
-          <span class="look__idx" id="lookIdx">01 / 12</span>
-          <b id="lookTitle">The Signature</b>
+          <span class="look__idx" id="lookIdx">01 / 10</span>
+          <b id="lookTitle">White · Royal Blue</b>
           <button class="btn btn--ghost btn--sm" id="lookShop">Shop this</button>
         </div>
         <p class="look__hint">Scroll or drag to turn · click a panel to shop it</p>
@@ -178,7 +151,7 @@
     <!-- ================= SIGNED — diamond rain in every thread colour ================= -->
     <section class="signed" id="signed" data-cursor="Sweep">
       <div class="signed__inner">
-        <p class="kicker kicker--light"><span>05</span> Thread colours</p>
+        <p class="kicker kicker--light"><span>04</span> Thread colours</p>
         <h2 class="signed__word">Signed<span class="signed__dot" id="signedDot"></span></h2>
         <p class="signed__sub">Every pair carries the mark — in <b id="signedColour">Royal Blue</b>.</p>
         <div class="chips" id="threadChips" role="radiogroup" aria-label="Thread colours"></div>
@@ -193,8 +166,9 @@
     <!-- ================= SHOP ================= -->
     <section class="shop" id="shop">
       <div class="shop__head">
-        <p class="kicker"><span>06</span> Shop</p>
+        <p class="kicker"><span>05</span> Shop</p>
         <h2 class="h2 split">The full <em>drop.</em></h2>
+        <p class="lede shop__lede">White or black, nine colourways. Every pack is three pairs in a foil pouch.</p>
       </div>
       <div class="grid" id="grid"></div>
     </section>
@@ -209,7 +183,7 @@
         <p class="form-msg" id="newsMsg" role="status"></p>
       </form>
       <nav class="footer__links" aria-label="Footer">
-        <a href="#sock">Socks</a><a href="#boxer">Boxers</a><a href="#signed">Colours</a><a href="#look">Lookbook</a><a href="#shop">Shop</a>
+        <a href="#sock">Socks</a><a href="#pouch">Pouch</a><a href="#look">Lookbook</a><a href="#signed">Colours</a><a href="#shop">Shop</a>
       </nav>
     </div>
     <img class="footer__logo" src="assets/logo-white.svg" alt="Written">
@@ -284,15 +258,6 @@
     </div>
   </div>
 
-  <dialog class="sizeguide" id="sizeGuide">
-    <h3>Size guide</h3>
-    <p class="muted">Boxer measurements are placeholders — replace with the real chart. Socks are one size: UK 6–11 / EUR 39–46.</p>
-    <table>
-      <thead><tr><th>Size</th><th>Waist (in)</th><th>Waist (cm)</th></tr></thead>
-      <tbody><tr><td>S</td><td>28–30</td><td>71–76</td></tr><tr><td>M</td><td>31–33</td><td>79–84</td></tr><tr><td>L</td><td>34–36</td><td>86–91</td></tr><tr><td>XL</td><td>37–39</td><td>94–99</td></tr><tr><td>XXL</td><td>40–42</td><td>102–107</td></tr></tbody>
-    </table>
-    <form method="dialog"><button class="btn btn--dark">Close</button></form>
-  </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <noscript><p class="noscript">This prototype needs JavaScript for its 3D scenes.</p></noscript>
