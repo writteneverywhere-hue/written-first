@@ -12,7 +12,7 @@
    animated as a dye line that sweeps down the sock.
    ========================================================= */
 import * as THREE from 'three';
-import { canvas, logoImage, ribNormal } from './materials.js';
+import { ribNormal } from './materials.js';
 import { smoothstep } from './engine.js';
 import { SOCK_BASES, THREADS } from '../data.js';
 
@@ -106,43 +106,57 @@ export function sockGeometry(detail = 1) {
   const C = 2 * Math.PI * radiusAt(LOGO.s);
   const logoW = 2 * LOGO.hu * C;
   const logoHs = (logoW / LOGO_ASPECT) / 2 / L;
+  // smooth surface point at (u around, s along) — same formula as the mesh, without ribs
+  const sP = new THREE.Vector3(), sT = new THREE.Vector3(), sN = new THREE.Vector3(), sD = new THREE.Vector3(), sDn = new THREE.Vector3();
+  function surfaceAt(u, s, out) {
+    s = Math.min(1, Math.max(0, s));
+    curve.getPointAt(s, sP); curve.getTangentAt(s, sT);
+    sN.set(-sT.y, sT.x, 0).normalize();
+    const flat = smoothstep(0.52, 0.68, s), a = 1 - 0.3 * flat, b = 1 + 0.1 * flat;
+    const th = u * Math.PI * 2;
+    sD.set(0, 0, 0).addScaledVector(sN, Math.cos(th) * a).addScaledVector(Z, Math.sin(th) * b);
+    sDn.copy(sD).normalize();
+    let rr = radiusAt(s);
+    rr += 0.11 * bump(s, 0.555, 0.045) * Math.pow(Math.max(0, sDn.dot(heelDir)), 2.0);
+    rr -= 0.03 * flat * Math.pow(Math.max(0, -sDn.y), 3);
+    return out.copy(sP).addScaledVector(sD, rr);
+  }
+  /** logo viewBox point (951.6 × 407.8) → (u, s) on the sock */
+  const lr = { u: LOGO.u, s: LOGO.s, hu: LOGO.hu, hs: logoHs };
+  function logoToUS(vx, vy) {
+    const lpx = LOGO_PAD + vx * (1 - 2 * LOGO_PAD) / 951.6;
+    const lpy = 1 - (LOGO_ASPECT_OY + vy * LOGO_ASPECT_SC);
+    return { u: lr.u + (0.5 - lpx) * 2 * lr.hu, s: lr.s - (lpy - 0.5) * 2 * lr.hs };
+  }
   const out = {
     detail, geometry: g, curve, length: L, circumference: 2 * Math.PI * 0.29,
     logoU: LOGO.u, logoRect: new THREE.Vector4(LOGO.u, LOGO.s, LOGO.hu, logoHs),
-    topRadius: radiusAt(0) + 0.002, topPoint: curve.getPointAt(0), topTangent: curve.getTangentAt(0)
+    topRadius: radiusAt(0) + 0.002, topPoint: curve.getPointAt(0), topTangent: curve.getTangentAt(0),
+    surfaceAt, logoToUS
   };
   geoCache.set(detail, out);
   return out;
 }
 
-/* ---------------- embroidery mask: R = script, G = diamond, B = soft relief ---------------- */
+/* ---------------- embroidery: maps baked from the logo (see README) ----------------
+   emb-n: tangent-space normals of raised satin stitching (image x right, y up)
+   emb-m: R = script coverage, G = diamond coverage, B = stitch order (0 → 1)
+   Layout: the logo sits inside 6% padding on a 2560 × 1273 canvas. */
 const LOGO_PAD = 0.06;
-let LOGO_ASPECT = 2.0;   // updated once the mask is built (padded canvas aspect)
-let logoMask = null;
-async function logoMaskTexture() {
-  if (logoMask) return logoMask;
-  const W = 1600;
-  const rg = await logoImage('#ff0000', '#00ff00');
-  const bl = await logoImage('#0000ff', '#0000ff');
-  const lw = W * (1 - 2 * LOGO_PAD), lh = lw * rg.height / rg.width;
-  const H = Math.round(lh + 2 * LOGO_PAD * W);
-  const c = canvas(W, H), g = c.getContext('2d');
-  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-  const x = LOGO_PAD * W, y = (H - lh) / 2;
-  g.drawImage(rg, x, y, lw, lh);
-  g.globalCompositeOperation = 'lighter';
-  g.filter = 'blur(5px)';
-  g.drawImage(bl, x, y, lw, lh);
-  g.filter = 'none';
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.NoColorSpace;
-  t.anisotropy = 8;
-  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
-  logoMask = t;
-  return t;
+const LOGO_ASPECT = 2560 / 1273;
+// viewBox y → texture v (top-down) inside the padded canvas
+const LOGO_ASPECT_SC = (1 - 2 * LOGO_PAD) * 2560 / 951.6 / 1273;              // per viewBox unit
+const LOGO_ASPECT_OY = (1273 - 407.8 * (1 - 2 * LOGO_PAD) * 2560 / 951.6) / 2 / 1273;
+let embTex = null;
+function embroideryMaps() {
+  if (embTex) return embTex;
+  const loader = new THREE.TextureLoader();
+  const load = (f, cs) => loader.loadAsync(new URL(`../../img/${f}`, import.meta.url).href).then(t => {
+    t.colorSpace = cs; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+  });
+  embTex = Promise.all([load('emb-n.webp', THREE.NoColorSpace), load('emb-m.webp', THREE.NoColorSpace)]);
+  return embTex;
 }
-// precompute the aspect synchronously from the SVG viewBox so geometry can size the patch
-(() => { const vbW = 951.6, vbH = 407.8; const W = 1600, lw = W * (1 - 2 * LOGO_PAD); LOGO_ASPECT = W / (lw * vbH / vbW + 2 * LOGO_PAD * W); })();
 
 /* ---------------- procedural knit shader ---------------- */
 const FRAG_HEAD = /* glsl */`
@@ -153,7 +167,7 @@ uniform float uMetalA; uniform float uMetalB;
 uniform float uDarkA; uniform float uDarkB;
 uniform float uSweep;
 uniform float uC; uniform float uL;
-uniform sampler2D uLogo; uniform vec4 uLogoRect;
+uniform sampler2D uEmbN; uniform sampler2D uEmbM; uniform vec4 uLogoRect; uniform float uStitch;
 varying vec2 vSockUv;
 
 float sk_hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -173,7 +187,7 @@ float sk_knit(vec2 p){
   float l = max(max(0.0, 1.0 - dot(d1, d1)), max(0.0, 1.0 - dot(d2, d2)));
   return l * l * (3.0 - 2.0 * l);
 }
-struct SockF { float h; float rib; float leg; float knit; float terry; float hole; float mesh; float seam; vec4 logo; float sat; };
+struct SockF { float h; float rib; float leg; float knit; float terry; float hole; float mesh; float seam; vec3 em; float vis; vec2 lp; };
 SockF sockFields(vec2 uv, vec2 fade){
   SockF f;
   float u = uv.x, s = 1.0 - uv.y;
@@ -203,15 +217,14 @@ SockF sockFields(vec2 uv, vec2 fade){
   mp.x += 0.5 * mod(floor(mp.y), 2.0);
   f.hole = 1.0 - smoothstep(0.16, 0.3, length(fract(mp) - 0.5));
   h -= 0.0035 * f.hole * f.mesh * fade.y;
-  // embroidery
+  // embroidery (stitched up to uStitch in needle order)
   vec2 lp = vec2(0.5 - (u - uLogoRect.x) / (2.0 * uLogoRect.z), 0.5 - (s - uLogoRect.y) / (2.0 * uLogoRect.w));
   float inside = step(0.0, lp.x) * step(lp.x, 1.0) * step(0.0, lp.y) * step(lp.y, 1.0);
-  f.logo = texture2D(uLogo, clamp(lp, 0.0, 1.0)) * inside;
-  // satin stitches: fine slanted threads across the strokes
-  vec2 lpp = vec2(lp.x * 2.0 * uLogoRect.z * uC, lp.y * 2.0 * uLogoRect.w * uL);   // physical
-  f.sat = 0.5 + 0.5 * sin(dot(lpp, vec2(0.62, 0.78)) * 6.2831853 / 0.0065);
-  float emb = max(f.logo.r, f.logo.g);
-  f.h = h * (1.0 - 0.92 * f.logo.b) + 0.003 * f.logo.b + 0.0004 * f.sat * emb * fade.x;
+  f.lp = clamp(lp, 0.0, 1.0);
+  f.em = texture2D(uEmbM, f.lp).rgb * inside;
+  float done = 1.0 - smoothstep(uStitch - 0.004, uStitch + 0.004, f.em.b);
+  f.vis = max(f.em.r, f.em.g) * done;
+  f.h = h * (1.0 - 0.95 * f.vis);          // the knit is pressed flat under the stitching
   return f;
 }
 `;
@@ -227,7 +240,8 @@ vec3 sk_base = mix(uBaseA, uBaseB, sk_new);
 vec3 sk_ink = mix(uInkA, uInkB, sk_new);
 vec3 sk_thr = mix(uThreadA, uThreadB, sk_new);
 float sk_dark = mix(uDarkA, uDarkB, sk_new);
-float sk_flat = 1.0 - sk.logo.b;
+float sk_flat = 1.0 - sk.vis;
+vec3 sk_en = texture2D(uEmbN, sk.lp).xyz * 2.0 - 1.0;   // embroidery normal (image space)
 float sk_ao = 1.0;
 sk_ao *= 1.0 - mix(0.3, 0.5, sk_dark) * (1.0 - sk.rib) * sk.leg * sk_flat;
 sk_ao *= 1.0 - mix(0.06, 0.22, sk_dark) * (1.0 - sk.knit) * sk_fade.x * sk_flat;
@@ -235,10 +249,15 @@ sk_ao *= 1.0 - 0.5 * sk.hole * sk.mesh * sk_fade.y;
 sk_ao *= 1.0 - 0.28 * sk.seam;
 vec3 sk_col = sk_base * sk_ao;
 sk_col = mix(sk_col, sk_col * mix(0.965, 1.3, sk_dark), sk.terry);
-sk_col = mix(sk_col, sk_ink * (0.85 + 0.15 * sk.sat), sk.logo.r);
-sk_col = mix(sk_col, sk_thr * (0.8 + 0.2 * sk.sat), sk.logo.g);
+float sk_done = 1.0 - smoothstep(uStitch - 0.004, uStitch + 0.004, sk.em.b);
+float sk_cav = 0.62 + 0.38 * smoothstep(0.55, 1.0, sk_en.z);           // threads darken where they dive
+sk_col = mix(sk_col, sk_ink * sk_cav, sk.em.r * sk_done);
+sk_col = mix(sk_col, sk_thr * (0.55 + 0.45 * sk_cav), sk.em.g * sk_done);
 diffuseColor.rgb = sk_col;
-float sk_emb = max(sk.logo.r, sk.logo.g);
+float sk_emb = sk.vis;
+// the stitching front glows in the thread colour while the needle works
+float sk_front_st = (1.0 - smoothstep(0.0, 0.012, abs(sk.em.b - uStitch))) * max(sk.em.r, sk.em.g) * step(uStitch, 0.999) * step(0.001, uStitch);
+totalEmissiveRadiance += (uThreadB * 1.6 + 0.08) * sk_front_st;
 float sk_line = (1.0 - smoothstep(0.0, 0.02, abs(sk_front - uSweep))) * step(-0.05, uSweep) * step(uSweep, 1.05);
 totalEmissiveRadiance += (uThreadB + 0.15) * sk_line * 2.2;
 `;
@@ -250,6 +269,8 @@ const FRAG_NORMAL = /* glsl */`
   float hu = sockFields(vSockUv + vec2(e, 0.0), sk_fade).h;
   float hv = sockFields(vSockUv + vec2(0.0, e), sk_fade).h;
   vec3 mapN = normalize(vec3(-(hu - sk.h) / (e * uC), -(hv - sk.h) / (e * uL), 1.0));
+  vec3 embN = normalize(vec3(-sk_en.x, sk_en.y, sk_en.z));      // image x runs against +u
+  mapN = normalize(mix(mapN, embN, sk.vis));
   mapN.xy *= normalScale;
   normal = normalize(tbn * mapN);
 }
@@ -266,7 +287,7 @@ function colours(baseKey, threadKey) {
 }
 
 export async function sockMaterial(baseKey, threadKey, geo) {
-  const logo = await logoMaskTexture();
+  const [embN, embM] = await embroideryMaps();
   if (!flatNormal) { flatNormal = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); flatNormal.needsUpdate = true; }
   const c = colours(baseKey, threadKey);
   const uniforms = {
@@ -277,7 +298,7 @@ export async function sockMaterial(baseKey, threadKey, geo) {
     uDarkA: { value: c.dark }, uDarkB: { value: c.dark },
     uSweep: { value: 2 },
     uC: { value: geo.circumference }, uL: { value: geo.length },
-    uLogo: { value: logo }, uLogoRect: { value: geo.logoRect }
+    uEmbN: { value: embN }, uEmbM: { value: embM }, uLogoRect: { value: geo.logoRect }, uStitch: { value: 1 }
   };
   const mat = new THREE.MeshPhysicalMaterial({
     color: 0xffffff, normalMap: flatNormal, normalScale: new THREE.Vector2(1, 1),
@@ -293,12 +314,12 @@ export async function sockMaterial(baseKey, threadKey, geo) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + FRAG_HEAD)
       .replace('#include <map_fragment>', FRAG_MAP)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.58, sk_emb); roughnessFactor = mix(roughnessFactor, 1.0, sk.terry * 0.6);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, mix(uMetalA, uMetalB, sk_new), sk.logo.g);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.4, sk_emb); roughnessFactor = mix(roughnessFactor, 1.0, sk.terry * 0.6);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, mix(uMetalA, uMetalB, sk_new), sk.em.g * sk_done);')
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_SHEEN\nmaterial.sheenColor *= 1.0 - 0.9 * sk_emb;\n#endif');
   };
-  mat.customProgramCacheKey = () => 'written-knit-v1';
+  mat.customProgramCacheKey = () => 'written-knit-v2';
   mat.userData.uniforms = uniforms;
   return mat;
 }
@@ -323,7 +344,18 @@ export async function createSock(base = 'white', thread = 'royal-blue', detail =
   for (const m of group.children) m.position.sub(c);
   let tween = null;
   group.userData = {
-    outer, inner, hem, base, thread, centre: c,
+    outer, inner, hem, base, thread, centre: c, geo,
+    /** how much of the logo has been embroidered, in needle order (0 → 1) */
+    setStitch(v) { U.uStitch.value = v; },
+    get stitch() { return U.uStitch.value; },
+    /** world position of a point of the logo (viewBox units) on the sock's surface */
+    embPoint(vx, vy, out = new THREE.Vector3(), lift = 0) {
+      const { u, s } = geo.logoToUS(vx, vy);
+      geo.surfaceAt(u, s, out);
+      if (lift) { const n = new THREE.Vector3(); geo.surfaceAt(u, s, n); n.sub(geo.curve.getPointAt(Math.min(1, Math.max(0, s)))).normalize(); out.addScaledVector(n, lift); }
+      out.sub(c);
+      return out.applyMatrix4(group.matrixWorld);
+    },
     /** Change colourway. animate = a dye line sweeps from cuff to toe in the new thread colour. */
     setColorway(b, t, animate = true) {
       const n = colours(b, t);

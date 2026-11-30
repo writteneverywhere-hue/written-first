@@ -1,0 +1,169 @@
+/* =========================================================
+   Yarn-level macro models of the sock's fabric.
+   Each course (row) of knitting is one yarn, swept as a tube
+   through hand-shaped loop control points:
+     legs in front, heads and sinkers behind (technical face).
+   - ribPatch(): 1×1 rib — knit wales forward, purl wales back.
+     open (0 → 1) stretches the rib so the hidden purl wales and
+     the yarn path appear; one course is "your thread".
+   - terryPatch(): jersey base with a pile of terry loops on the
+     inside; press (0 → 1) squashes the pile like a heel landing.
+   ========================================================= */
+import * as THREE from 'three';
+import { canvas } from './materials.js';
+
+/* ---------- yarn surface: two twisted plies + fuzz ---------- */
+let plyTex = null;
+function plyNormal() {
+  if (plyTex) return plyTex;
+  const W = 64, H = 64, c = canvas(W, H), g = c.getContext('2d');
+  const img = g.createImageData(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    // u (x) runs along the yarn, v (y) around it: two plies twisting → diagonal grooves
+    const ph = (x / W + y / H * 2) * Math.PI * 2 * 2;
+    const h = Math.sin(ph);
+    const dhdx = Math.cos(ph) * 0.9 + (Math.random() - 0.5) * 0.35;
+    const i = (y * W + x) * 4;
+    img.data[i] = 128 + dhdx * -70; img.data[i + 1] = 128 + h * -18 + (Math.random() - 0.5) * 30; img.data[i + 2] = 255; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  plyTex = new THREE.CanvasTexture(c);
+  plyTex.wrapS = plyTex.wrapT = THREE.RepeatWrapping;
+  plyTex.colorSpace = THREE.NoColorSpace;
+  plyTex.anisotropy = 8;
+  return plyTex;
+}
+export function yarnMaterial(hex = '#f3f2ee', { sheen = '#ffffff', repeat = 90 } = {}) {
+  const t = plyNormal().clone(); t.needsUpdate = true; t.repeat.set(repeat, 1);
+  return new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(hex), roughness: 0.78, metalness: 0,
+    sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color(sheen),
+    normalMap: t, normalScale: new THREE.Vector2(0.9, 0.9)
+  });
+}
+
+/* ---------- one loop: control points relative to the wale centre ---------- */
+// x across, y up, z out of the fabric. Legs in front of the head of the loop below.
+const LOOP = [
+  [-0.50, -0.03, -0.09],   // sinker, between wales (behind)
+  [-0.15, 0.08, 0.11],     // left leg, bottom — the legs converge into a V (front)
+  [-0.25, 0.38, 0.06],
+  [-0.31, 0.64, -0.03],
+  [-0.26, 0.86, -0.11],    // head, behind the V of the loop above
+  [0.00, 0.98, -0.13],
+  [0.26, 0.86, -0.11],
+  [0.31, 0.64, -0.03],
+  [0.25, 0.38, 0.06],
+  [0.15, 0.08, 0.11]       // right leg, bottom
+];
+function coursePoints(wales, y0, { pitch = 1, flip = null, depth = null, sway = 0, row = 0 } = {}) {
+  const pts = [];
+  for (let i = 0; i < wales; i++) {
+    const cx = (i - (wales - 1) / 2) * pitch;
+    const f = flip ? flip(i) : 1, dz = depth ? depth(i) : 0;
+    for (const [x, y, z] of LOOP) {
+      const jx = Math.sin((i * 7.1 + row * 3.3) + y * 2) * sway;
+      pts.push(new THREE.Vector3(cx + x * Math.min(1, pitch * 1.05) + jx, y0 + y, z * f + dz));
+    }
+  }
+  const last = (wales - 1 - (wales - 1) / 2) * pitch;
+  pts.push(new THREE.Vector3(last + 0.5 * Math.min(1, pitch * 1.05), y0 - 0.04, -0.07 * (flip ? flip(wales - 1) : 1) + (depth ? depth(wales - 1) : 0)));
+  return pts;
+}
+
+/** Update a tube geometry in place from new control points (same counts). */
+function tubeFrom(points, radius, tubular, radial) {
+  const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal', 0.5);
+  return new THREE.TubeGeometry(curve, tubular, radius, radial, false);
+}
+function refresh(mesh, points) {
+  const fresh = tubeFrom(points, mesh.userData.radius, mesh.userData.tubular, mesh.userData.radial);
+  mesh.geometry.attributes.position.array.set(fresh.attributes.position.array);
+  mesh.geometry.attributes.normal.array.set(fresh.attributes.normal.array);
+  mesh.geometry.attributes.position.needsUpdate = true;
+  mesh.geometry.attributes.normal.needsUpdate = true;
+  fresh.dispose();
+}
+
+/* ---------- 1×1 rib ---------- */
+export function ribPatch({ wales = 10, courses = 9, base = '#f3f2ee', accent = '#2342d4', accentRow = 4 } = {}) {
+  const group = new THREE.Group();
+  const H = 0.6, R = 0.1;
+  const matBase = yarnMaterial(base), matAccent = yarnMaterial(accent, { sheen: '#bcd0ff' });
+  const rows = [];
+  const build = (open) => {
+    const pitch = 0.5 + 0.55 * open;              // relaxed rib draws in; stretched it opens
+    const flip = i => (i % 2 ? -1 : 1);            // purl wales are knit wales seen from behind
+    const depth = i => (i % 2 ? -0.34 + 0.12 * open : 0.06);
+    return Array.from({ length: courses }, (_, j) => coursePoints(wales, (j - (courses - 1) / 2) * H, { pitch, flip, depth, sway: 0.015, row: j }));
+  };
+  const init = build(0);
+  init.forEach((pts, j) => {
+    const tubular = pts.length * 7, radial = 10;
+    const m = new THREE.Mesh(tubeFrom(pts, R, tubular, radial), j === accentRow ? matAccent : matBase);
+    m.userData = { radius: R, tubular, radial };
+    group.add(m); rows.push(m);
+  });
+  let lastOpen = 0;
+  group.userData = {
+    accentMaterial: matAccent, baseMaterial: matBase,
+    /** 0 = relaxed rib, 1 = stretched open */
+    setOpen(o) {
+      if (Math.abs(o - lastOpen) < 0.002) return;
+      lastOpen = o;
+      build(o).forEach((pts, j) => refresh(rows[j], pts));
+    },
+    setColours(baseHex, accentHex) { matBase.color.set(baseHex); matAccent.color.set(accentHex); }
+  };
+  return group;
+}
+
+/* ---------- terry: jersey base + loop pile on the inside ---------- */
+export function terryPatch({ wales = 9, courses = 7, base = '#f3f2ee', pile = '#f7f6f2' } = {}) {
+  const group = new THREE.Group();
+  const H = 0.62, R = 0.08;
+  const matBase = yarnMaterial(base), matPile = yarnMaterial(pile, { repeat: 40 });
+  // base fabric lies flat (x across, y along the foot), face down: we look at the inside
+  const fabric = new THREE.Group();
+  for (let j = 0; j < courses; j++) {
+    const pts = coursePoints(wales, (j - (courses - 1) / 2) * H, { pitch: 1, sway: 0.02, row: j });
+    fabric.add(new THREE.Mesh(tubeFrom(pts, R, pts.length * 6, 8), matBase));
+  }
+  group.add(fabric);
+  // pile: one tall loop per stitch, rising from the sinkers toward the viewer (+z)
+  const pileLoops = [];
+  const loopGeo = (() => {
+    const pts = [[-0.22, 0, -0.02], [-0.25, 0.06, 0.25], [-0.16, 0.1, 0.52], [0, 0.12, 0.62], [0.16, 0.1, 0.52], [0.25, 0.06, 0.25], [0.22, 0, -0.02]]
+      .map(([x, y, z]) => new THREE.Vector3(x, y, z));
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 40, 0.082, 8, false);
+  })();
+  const pileMesh = new THREE.InstancedMesh(loopGeo, matPile, wales * courses * 2);
+  const d = new THREE.Object3D();
+  let n = 0;
+  for (let j = 0; j < courses; j++) for (let i = 0; i < wales; i++) for (let k = 0; k < 2; k++) {
+    const x = (i - (wales - 1) / 2) + (k ? 0.5 : 0) + (Math.random() - 0.5) * 0.12;
+    const y = (j - (courses - 1) / 2) * H + (k ? 0.31 : 0) + (Math.random() - 0.5) * 0.1;
+    pileLoops.push({ x, y, rz: (Math.random() - 0.5) * 0.9, rx: (Math.random() - 0.5) * 0.35, s: 0.85 + Math.random() * 0.3 });
+    n++;
+  }
+  pileMesh.count = n;
+  group.add(pileMesh);
+  function pose(press, t = 0) {
+    pileLoops.forEach((p, i) => {
+      const squash = 1 - 0.62 * press;
+      const lean = press * 0.5 * Math.sin(p.x * 1.7 + p.y * 2.3);
+      d.position.set(p.x, p.y, 0.06);
+      d.rotation.set(p.rx + lean, 0, p.rz + Math.sin(t * 0.8 + i) * 0.02);
+      d.scale.set(p.s, p.s, p.s * squash);
+      d.updateMatrix(); pileMesh.setMatrixAt(i, d.matrix);
+    });
+    pileMesh.instanceMatrix.needsUpdate = true;
+  }
+  pose(0);
+  group.userData = {
+    /** 0 = loops standing, 1 = squashed under a footstep */
+    setPress(p, t) { pose(p, t); },
+    setColours(baseHex, pileHex) { matBase.color.set(baseHex); matPile.color.set(pileHex); }
+  };
+  return group;
+}

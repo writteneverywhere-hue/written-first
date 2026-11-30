@@ -6,7 +6,7 @@
    ========================================================= */
 import { Engine, isTouch, isSmall, reduceMotion, damp, clamp } from './gl/engine.js';
 import { createHero } from './gl/hero.js';
-import { createSockStage } from './gl/sockStage.js';
+import { createSockStage, sockPhase } from './gl/sockStage.js';
 import { createPouchStage } from './gl/pouchStage.js';
 import { createLookbook } from './gl/lookbook.js';
 import { createSigned } from './gl/signed.js';
@@ -142,7 +142,7 @@ async function build3D() {
   progress(16);
   const tasks = [
     ['hero', () => createHero(engine, $('#top')), 36],
-    ['sock', () => createSockStage(engine, $('#sockStage'), $$('#sockStage .hotspot')), 52],
+    ['sock', () => createSockStage(engine, $('#sockStage'), { calloutSvg: $('#sockCallout') }), 52],
     ['pouch', () => createPouchStage(engine, $('#pouchStage')), 60],
     ['look', () => createLookbook(engine, $('#lookStage'), LOOK_ITEMS, { bg: '#e9eaee', onFront: onLookFront, onPick: onLookPick }), 90],
     ['signed', () => createSigned(engine, $('#signed'), $('#signedDot'), { onColour: onSignedColour, wordEl: $('.signed__word') }), 96]
@@ -176,6 +176,7 @@ function applySock() {
   $('#sockRealName').textContent = `${SOCK_BASES[sock.base].name} · ${THREADS[sock.thread].name}`;
   scenes.sock && scenes.sock.setColour(sock.base, sock.thread);
   const sf = $('#sockFlat'); if (sf) { const im = sockImages(sock.base, sock.thread); sf.src = im.single || im.full; }
+  window.WrittenThread?.setColour(THREADS[sock.thread].hex);
 }
 $('#sockBase').addEventListener('click', e => {
   const b = e.target.closest('[data-base]'); if (!b || b.dataset.base === sock.base) return;
@@ -209,6 +210,7 @@ chips.addEventListener('click', e => {
   const was = c.classList.contains('is-active');
   $$('.chip', chips).forEach(x => { x.classList.toggle('is-active', x === c && !was); x.setAttribute('aria-checked', x === c && !was); });
   if (was) scenes.signed.release(); else scenes.signed.pick(c.dataset.thread);
+  if (!was) window.WrittenThread?.setColour(THREADS[c.dataset.thread].hex);
   const btn = $('#signedShop');
   btn.hidden = was;
   if (!was) { btn.textContent = `Shop ${THREADS[c.dataset.thread].name}`; btn.dataset.thread = c.dataset.thread; gsap.fromTo(btn, { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: 'expo.out' }); }
@@ -241,21 +243,8 @@ document.addEventListener('click', e => {
   flyToCart(t, colour);
 }, true);
 
-/* ================= cursor ================= */
-const cursor = { el: $('#cursor'), label: $('#cursorLabel'), x: -100, y: -100, tx: -100, ty: -100 };
+/* ================= magnetic buttons (the cursor itself is the thread: assets/js/thread.js) ================= */
 if (!isTouch) {
-  document.documentElement.classList.add('has-cursor');
-  window.addEventListener('pointermove', e => { cursor.tx = e.clientX; cursor.ty = e.clientY; }, { passive: true });
-  document.addEventListener('pointerover', e => {
-    const lab = e.target.closest('[data-cursor]');
-    const interactive = e.target.closest('a, button, .swatch, .size, input, label, .buy, .chip');
-    const showLabel = lab && !interactive;
-    cursor.el.classList.toggle('is-label', !!showLabel);
-    cursor.el.classList.toggle('is-link', !!interactive);
-    if (showLabel) cursor.label.textContent = lab.dataset.cursor;
-  });
-  window.addEventListener('pointerdown', () => cursor.el.classList.add('is-down'));
-  window.addEventListener('pointerup', () => cursor.el.classList.remove('is-down'));
   $$('[data-magnetic]').forEach(el => {
     el.addEventListener('pointermove', e => { const r = el.getBoundingClientRect(); gsap.to(el, { x: (e.clientX - r.left - r.width / 2) * 0.25, y: (e.clientY - r.top - r.height / 2) * 0.35, duration: 0.5, ease: 'power3.out' }); });
     el.addEventListener('pointerleave', () => gsap.to(el, { x: 0, y: 0, duration: 0.8, ease: 'elastic.out(1, 0.4)' }));
@@ -266,19 +255,22 @@ if (!isTouch) {
 function setupScroll() {
   ScrollTrigger.create({ trigger: '#top', start: 'top top', end: 'bottom top', onUpdate: s => { if (scenes.hero) scenes.hero.state.scroll = s.progress; } });
 
-  const sSteps = $$('#sockSteps li'), sCopy = $('#sockCopy'), sBuy = $('#sockBuy'), sReal = $('#sockRealCard'), sDetails = $$('#sockDetails .detail');
-  const sBounds = [0.12, 0.37, 0.6, 0.84];
+  const sSteps = $$('#sockSteps li'), sCopy = $('#sockCopy'), sBuy = $('#sockBuy'), sReal = $('#sockRealCard'), sChaps = $$('#sockChapters .chap');
   ScrollTrigger.create({
     trigger: '#sock', start: 'top top', end: 'bottom bottom',
     onUpdate: s => {
       const p = s.progress;
       if (scenes.sock) scenes.sock.state.progress = p;
-      sCopy.classList.toggle('is-off', p > 0.1);
-      sBuy.classList.toggle('is-on', p > 0.86);
-      sReal.classList.toggle('is-on', p > 0.88);
-      const idx = sBounds.findIndex(b => p < b); const cur = idx === -1 ? 4 : idx;
-      sSteps.forEach((li, i) => { li.classList.toggle('is-active', i === cur); li.classList.toggle('is-done', i < cur); });
-      sDetails.forEach((d, i) => d.classList.toggle('is-on', i === cur - 1));
+      const { chapter, step } = sockPhase(p);
+      sCopy.classList.toggle('is-off', p > 0.06);
+      sBuy.classList.toggle('is-on', p > 0.9);
+      sReal.classList.toggle('is-on', p > 0.91);
+      sSteps.forEach((li, i) => { li.classList.toggle('is-active', i === step); li.classList.toggle('is-done', i < step); });
+      sChaps.forEach((d, i) => d.classList.toggle('is-on', i === chapter));
+      const stage = $('#sockStage');
+      const cur = chapter === 0 ? 'Hold to zoom' : (step === 0 || step === 4) ? 'Drag' : '';
+      if (stage.dataset.cursor !== cur) stage.dataset.cursor = cur;
+      stage.classList.toggle('is-macro', p < 0.415 && p > (window.innerWidth < 760 ? 0.1 : 0.3));
     }
   });
   ScrollTrigger.create({ trigger: '#pouch', start: 'top bottom', end: 'bottom top', onUpdate: s => { if (scenes.pouch) scenes.pouch.state.progress = s.progress; } });
@@ -289,7 +281,7 @@ function setupScroll() {
   // nav + cursor go light over dark sections
   const nav = $('#nav');
   for (const sel of ['#signed', '.footer']) {
-    ScrollTrigger.create({ trigger: sel, start: 'top top+=36', end: 'bottom top+=36', onToggle: s => { nav.classList.toggle('on-dark', s.isActive); cursor.el.classList.toggle('on-dark', s.isActive); } });
+    ScrollTrigger.create({ trigger: sel, start: 'top top+=36', end: 'bottom top+=36', onToggle: s => nav.classList.toggle('on-dark', s.isActive) });
   }
   for (const a of $$('.nav__links a')) {
     const sec = $(a.getAttribute('href'));
@@ -328,10 +320,6 @@ let mqX = 0, lastY = window.scrollY, vel = 0;
 gsap.ticker.add((time, deltaMS) => {
   const dt = Math.min(deltaMS / 1000, 1 / 20);
   smooth.update(dt);
-  if (!isTouch) {
-    cursor.x = damp(cursor.x, cursor.tx, 18, dt); cursor.y = damp(cursor.y, cursor.ty, 18, dt);
-    cursor.el.style.transform = `translate3d(${cursor.x}px,${cursor.y}px,0)`;
-  }
   const y = window.scrollY; vel = damp(vel, (y - lastY) / Math.max(dt, 1e-3), 6, dt); lastY = y;
   const half = marquee.scrollWidth / 2;
   mqX -= (60 + Math.abs(vel) * 0.25) * dt * (reduceMotion ? 0 : 1);
@@ -349,8 +337,10 @@ gsap.ticker.lagSmoothing(500, 33);
   await build3D();
   progress(100);
   // let the signature finish writing itself before the curtain lifts
-  const signEnd = 3519;   // ms: last stroke + the diamond (see .sig__m / .sig__dia)
-  await new Promise(r => setTimeout(r, fast ? 0 : Math.max(450, reduceMotion ? 0 : signEnd - performance.now())));
+  // let the needle finish writing the signature before the curtain lifts
+  if (fast) window.WrittenThread?.finish();
+  await Promise.race([window.WrittenThread?.signed || Promise.resolve(), new Promise(r => setTimeout(r, 6000))]);
+  await new Promise(r => setTimeout(r, fast ? 0 : 350));
   gsap.ticker.remove(plTick);
   plNum.textContent = '100'; plBar.style.transform = 'scaleX(1)';
   window.scrollTo(0, 0);
