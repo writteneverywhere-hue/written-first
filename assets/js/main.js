@@ -150,7 +150,7 @@ async function build3D() {
     ['pouch', () => createPouchStage(engine, $('#pouchStage')), 60],
     ['boxer', () => createPhotoStage(engine, $('#boxerMedia'), [boxerPhoto('A', 'royal-blue'), boxerPhoto('B', 'royal-blue')], { radius: 0.035 }), 70],
     ['look', () => createLookbook(engine, $('#lookStage'), LOOK_ITEMS, { bg: '#e9eaee', onFront: onLookFront, onPick: onLookPick }), 90],
-    ['signed', () => createSigned(engine, $('#signed'), $('#signedDot'), { onColour: onSignedColour }), 96]
+    ['signed', () => createSigned(engine, $('#signed'), $('#signedDot'), { onColour: onSignedColour, wordEl: $('.signed__word') }), 96]
   ];
   for (const [name, make, pct] of tasks) {
     try { scenes[name] = await make(); }

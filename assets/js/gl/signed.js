@@ -25,7 +25,7 @@ function starTexture() {
   return new THREE.CanvasTexture(c);
 }
 
-export function createSigned(engine, el, dotEl, { onColour } = {}) {
+export function createSigned(engine, el, dotEl, { onColour, wordEl } = {}) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
   camera.position.set(0, 0, 14);
@@ -48,7 +48,7 @@ export function createSigned(engine, el, dotEl, { onColour } = {}) {
   scene.add(inst);
   const pos = new Float32Array(N * 3), vel = new Float32Array(N * 3), rad = new Float32Array(N);
   const rot = Array.from({ length: N }, () => new THREE.Quaternion()), spin = new Float32Array(N * 3);
-  const life = new Float32Array(N), resting = new Float32Array(N), shrink = new Float32Array(N);
+  const life = new Float32Array(N), resting = new Float32Array(N), shrink = new Float32Array(N), onLetter = new Uint8Array(N), catchable = new Uint8Array(N);
   const dummy = new THREE.Object3D(), q = new THREE.Quaternion(), ax = new THREE.Vector3(), eul = new THREE.Euler();
   let bounds = { w: 6, h: 4.4, floor: -4.2, z0: -2.4, z1: 1.4 };
 
@@ -61,7 +61,7 @@ export function createSigned(engine, el, dotEl, { onColour } = {}) {
     vel[i * 3] = (Math.random() - 0.5) * 0.4; vel[i * 3 + 1] = -Math.random() * 1.5; vel[i * 3 + 2] = 0;
     for (let k = 0; k < 3; k++) spin[i * 3 + k] = (Math.random() - 0.5) * 6;
     rot[i].setFromEuler(eul.set(Math.random() * 6, Math.random() * 6, Math.random() * 6));
-    life[i] = 7 + Math.random() * 11; resting[i] = 0; shrink[i] = 1;
+    life[i] = 7 + Math.random() * 11; resting[i] = 0; shrink[i] = 1; onLetter[i] = 0; catchable[i] = Math.random() < 0.45 ? 1 : 0;
     inst.setColorAt(i, palette[colour ?? pickColour()]);
   }
   for (let i = 0; i < N; i++) spawn(i, true);
@@ -83,6 +83,38 @@ export function createSigned(engine, el, dotEl, { onColour } = {}) {
   glints.frustumCulled = false;
   scene.add(glints);
 
+  // ---------- ledges: the gems land on the letters of the big word ----------
+  // Each glyph's top edge (from font metrics) and horizontal extent (from the DOM)
+  // becomes a one-sided platform in the z = 0 plane, rescaled per gem depth.
+  let ledgesPx = [], ledgesW = [];
+  function measureLedges() {
+    ledgesPx = [];
+    if (!wordEl || !dotEl || isSmall()) return;      // phones: the word is too small to hold the rain
+    const node = [...wordEl.childNodes].find(n => n.nodeType === 3); if (!node) return;
+    const cs = getComputedStyle(wordEl), fs = parseFloat(cs.fontSize);
+    const ctx = document.createElement('canvas').getContext('2d');
+    ctx.font = `${cs.fontWeight} ${fs}px ${cs.fontFamily}`;
+    const sr = el.getBoundingClientRect();                       // store relative to the section (it scrolls)
+    const base = dotEl.getBoundingClientRect().bottom - sr.top;   // the dot sits on the baseline
+    const text = node.textContent, range = document.createRange();
+    for (let i = 0; i < text.length; i++) {
+      range.setStart(node, i); range.setEnd(node, i + 1);
+      const r = range.getBoundingClientRect(), m = ctx.measureText(text[i]);
+      const inset = r.width * 0.09;
+      ledgesPx.push({ x0: r.left - sr.left + inset, x1: r.right - sr.left - inset, top: base - m.actualBoundingBoxAscent * 0.98 });
+    }
+  }
+  const tmpV = new THREE.Vector3();
+  function toWorldZ0(px, py, rect) {
+    tmpV.set(((px - rect.left) / rect.width) * 2 - 1, -((py - rect.top) / rect.height) * 2 + 1, 0.5).unproject(camera);
+    tmpV.sub(camera.position).normalize();
+    const k = -camera.position.z / tmpV.z;
+    return [camera.position.x + tmpV.x * k, camera.position.y + tmpV.y * k];
+  }
+  function updateLedges(rect) {
+    ledgesW = ledgesPx.map(L => { const a = toWorldZ0(rect.left + L.x0, rect.top + L.top, rect), b = toWorldZ0(rect.left + L.x1, rect.top + L.top, rect); return { x0: a[0], x1: b[0], y: a[1] }; });
+  }
+
   // ---------- cursor: a moving sphere that sweeps the gems ----------
   const cursor = { x: 0, y: 0, vx: 0, vy: 0, active: false, r: isSmall() ? 0.7 : 0.95 };
   const ndc = new THREE.Vector3(), dir = new THREE.Vector3();
@@ -103,6 +135,22 @@ export function createSigned(engine, el, dotEl, { onColour } = {}) {
           if (vel[o + 1] < 0) vel[o + 1] *= -0.22;
           vel[o] *= 0.86; vel[o + 2] *= 0.86;
           spin[o] *= 0.9; spin[o + 1] *= 0.9; spin[o + 2] *= 0.9;
+        }
+        // letters: land on the top edge of a glyph (only when arriving from above)
+        const sz = (camera.position.z - pos[o + 2]) / camera.position.z;
+        onLetter[i] = 0;
+        for (let L = 0; catchable[i] && L < ledgesW.length; L++) {
+          const lg = ledgesW[L], top = lg.y * sz;
+          if (pos[o] < lg.x0 * sz - r * 0.3 || pos[o] > lg.x1 * sz + r * 0.3) continue;
+          const pen = top - (pos[o + 1] - r);
+          if (pen > 0 && pen < r * 1.2) {
+            pos[o + 1] = top + r; onLetter[i] = 1;
+            if (vel[o + 1] < 0) vel[o + 1] *= -0.25;
+            vel[o] *= 0.92; vel[o + 2] *= 0.92;
+            // gems near an edge tip over and slide off
+            const edge = Math.min(pos[o] - lg.x0 * sz, lg.x1 * sz - pos[o]);
+            if (edge < r * 0.6) vel[o] += (pos[o] - (lg.x0 + lg.x1) * 0.5 * sz > 0 ? 1 : -1) * 3.0 * h;
+          }
         }
         if (pos[o] < -w + r) { pos[o] = -w + r; vel[o] *= -0.4; }
         if (pos[o] > w - r) { pos[o] = w - r; vel[o] *= -0.4; }
@@ -155,8 +203,9 @@ export function createSigned(engine, el, dotEl, { onColour } = {}) {
 
   const view = {
     el, scene, camera, clearColor: 0x0b0b0e,
-    onAspect: (a) => layout(a),
+    onAspect: (a) => { layout(a); measureLedges(); },
     onVisibility(on) {
+      if (on) measureLedges();
       if (on && !state.started) { state.started = true; for (let i = 0; i < N; i++) spawn(i, true); inst.instanceColor.needsUpdate = true; }
     },
     update(t, dt, rect) {
@@ -190,12 +239,13 @@ export function createSigned(engine, el, dotEl, { onColour } = {}) {
         cursor.x = nx; cursor.y = ny; cursor.active = !isTouch;
       } else cursor.active = false;
 
+      updateLedges(rect);
       if (state.started) physics(dt);
       let recolour = false;
       for (let i = 0; i < N; i++) {
         const o = i * 3;
         const speed = Math.abs(vel[o]) + Math.abs(vel[o + 1]) + Math.abs(vel[o + 2]);
-        if (speed < 0.35 && pos[o + 1] < 0) resting[i] += dt;
+        if (speed < 0.35) resting[i] += dt * (onLetter[i] ? 2.4 : 1);
         if (resting[i] > life[i]) shrink[i] -= dt * 1.6;
         if (shrink[i] <= 0) { spawn(i, false); recolour = true; }
         ax.set(spin[o], spin[o + 1], spin[o + 2]);
