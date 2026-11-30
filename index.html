@@ -1,20 +1,289 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Coming soon</title>
-<style>
-  html,body{height:100%;margin:0}
-  body{display:grid;place-items:center;background:#0e0e10;color:#f4f1ea;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-  h1{font-weight:600;letter-spacing:.02em;margin:0 0 .5rem}
-  p{opacity:.65;margin:0}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Written — Underwear & Socks</title>
+  <meta name="description" content="Written. Signature boxer briefs and crew socks with raised logo embroidery.">
+  <meta name="theme-color" content="#e4e6eb">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="preload" as="image" href="assets/img/boxer-cut.webp">
+  <link rel="preload" as="image" href="assets/img/socks-cut.webp">
 </head>
 <body>
-  <main style="text-align:center">
-    <h1>Something comfortable is coming.</h1>
-    <p>Our new website is under construction.</p>
+  <div class="demo-bar" role="note">Prototype preview — demo checkout, no real payments are taken.</div>
+
+  <!-- ============ NAV ============ -->
+  <header class="nav" id="nav">
+    <a href="#top" class="nav__logo" aria-label="Written home"><img src="assets/logo.svg" alt="Written"></a>
+    <nav class="nav__links" aria-label="Main">
+      <a href="#product">Shop</a>
+      <a href="#look">The Look</a>
+      <a href="#details">Details</a>
+      <a href="#collection">Collection</a>
+    </nav>
+    <button class="nav__cart" id="cartBtn" aria-label="Open cart">
+      <span>Cart</span><span class="nav__count" id="cartCount">0</span>
+    </button>
+  </header>
+
+  <main id="top">
+    <!-- ============ HERO ============ -->
+    <section class="hero" id="hero">
+      <canvas class="hero__gl" id="diamondGL" aria-hidden="true"></canvas>
+      <div class="hero__stage" id="heroStage" aria-hidden="true">
+        <img class="float f-boxer" data-depth="0.9" src="assets/img/boxer-cut.webp" alt="">
+        <img class="float f-socks" data-depth="0.55" src="assets/img/socks-cut.webp" alt="">
+        <img class="float f-boxer2" data-depth="0.3" src="assets/img/boxer-cut.webp" alt="">
+        <span class="float gem g1" data-depth="1.2"></span>
+        <span class="float gem g2" data-depth="0.7"></span>
+        <span class="float gem g3" data-depth="0.4"></span>
+      </div>
+      <div class="hero__copy">
+        <p class="eyebrow">Underwear &amp; socks — Drop 01</p>
+        <h1 class="hero__title"><span class="hl">Comfort,</span><span class="hl">signed.</span></h1>
+        <p class="hero__sub">Clean white essentials with the Written signature stitched on. Raised embroidery. The blue diamond.</p>
+        <div class="hero__ctas">
+          <a href="#product" class="btn btn--dark">Shop the drop</a>
+          <a href="#look" class="btn btn--ghost">See the look</a>
+        </div>
+      </div>
+      <div class="hero__scroll" aria-hidden="true"><span></span>Scroll</div>
+    </section>
+
+    <!-- ============ PRODUCT FOCUS ============ -->
+    <section class="product" id="product" aria-label="Product">
+      <div class="product__name" id="pName" aria-live="polite">
+        <span class="product__index" id="pIndex">01 / 04</span>
+        <h2 id="pTitle">Signature Boxer Brief</h2>
+        <p class="product__price" id="pPrice"></p>
+      </div>
+
+      <div class="product__viewer" id="viewer">
+        <div class="viewer__floor" aria-hidden="true"></div>
+        <div class="viewer__item" id="viewerItem">
+          <img id="pImg" src="assets/img/boxer-cut.webp" alt="Written signature boxer brief, white">
+        </div>
+        <p class="viewer__hint" aria-hidden="true">Move to tilt · drag to spin</p>
+      </div>
+
+      <form class="product__buy" id="buyForm" autocomplete="off">
+        <p class="product__desc" id="pDesc"></p>
+        <fieldset class="sizes">
+          <legend>Size <a href="#sizeguide" class="link-sm" id="sizeGuideLink">Size guide</a></legend>
+          <div class="sizes__grid" id="pSizes"></div>
+        </fieldset>
+        <div class="qty">
+          <span class="qty__label">Qty</span>
+          <button type="button" class="qty__btn" data-q="-1" aria-label="Decrease quantity">−</button>
+          <output id="pQty">1</output>
+          <button type="button" class="qty__btn" data-q="1" aria-label="Increase quantity">+</button>
+        </div>
+        <button type="submit" class="btn btn--dark btn--block" id="addBtn">Add to cart</button>
+        <p class="form-msg" id="buyMsg" role="status"></p>
+      </form>
+
+      <div class="product__thumbs" id="pThumbs" role="tablist" aria-label="Choose product"></div>
+    </section>
+
+    <!-- ============ THE LOOK ============ -->
+    <section class="look" id="look">
+      <div class="section-head">
+        <p class="eyebrow">The Look</p>
+        <h2>Try the look.</h2>
+        <p class="section-sub">Tap a look to bring it forward and shop what's in it.</p>
+      </div>
+      <div class="look__stage" id="lookStage">
+        <button class="look__card" data-look="0" aria-label="Look 1: Signature Boxer Brief, front">
+          <img src="assets/img/model-front.webp" alt="Model wearing the white Written boxer brief" loading="lazy">
+        </button>
+        <button class="look__card" data-look="1" aria-label="Look 2: Signature Boxer Brief, waistband">
+          <img src="assets/img/model-stretch.webp" alt="Model stretching the Written waistband" loading="lazy">
+        </button>
+        <button class="look__card" data-look="2" aria-label="Look 3: Crew Sock 3-Pack">
+          <img src="assets/img/socks-flatlay.webp" alt="Three white Written crew socks" loading="lazy">
+        </button>
+      </div>
+      <aside class="look__panel" id="lookPanel" aria-live="polite">
+        <p class="eyebrow" id="lookLabel">Look 01</p>
+        <h3 id="lookTitle">Pick a look</h3>
+        <ul id="lookItems" class="look__items"></ul>
+      </aside>
+    </section>
+
+    <!-- ============ STATEMENT ============ -->
+    <section class="statement" id="statement" aria-label="Brand statement">
+      <div class="statement__layer" aria-hidden="true">
+        <img class="st s1" data-speed="-0.35" src="assets/img/socks-cut.webp" alt="">
+        <img class="st s2" data-speed="0.25" src="assets/img/boxer-cut.webp" alt="">
+        <span class="st gem s3" data-speed="-0.6"></span>
+        <span class="st gem s4" data-speed="0.45"></span>
+        <img class="st s5" data-speed="0.6" src="assets/img/socks-cut.webp" alt="">
+      </div>
+      <h2 class="statement__word">Signed.</h2>
+      <p class="statement__sub">Every piece carries the mark.</p>
+    </section>
+
+    <!-- ============ DETAILS ============ -->
+    <section class="details" id="details">
+      <div class="section-head">
+        <p class="eyebrow">Up close</p>
+        <h2>In the details.</h2>
+      </div>
+      <div class="details__grid">
+        <figure class="detail tilt">
+          <img src="assets/img/detail-embroidery.webp" alt="Close-up of the raised Written logo embroidery" loading="lazy">
+          <figcaption><strong>Premium embroidery</strong><span>Exact logo. Raised stitching.</span></figcaption>
+        </figure>
+        <figure class="detail tilt">
+          <img src="assets/img/detail-diamond.webp" alt="Close-up of the embroidered diamond" loading="lazy">
+          <figcaption><strong>The diamond</strong><span>Premium thread finish.</span></figcaption>
+        </figure>
+        <figure class="detail tilt">
+          <img src="assets/img/detail-waistband.webp" alt="Close-up of the Written waistband logo" loading="lazy">
+          <figcaption><strong>Signature waistband</strong><span>The mark, front and centre.</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ============ COLLECTION ============ -->
+    <section class="collection" id="collection">
+      <div class="section-head">
+        <p class="eyebrow">Collection</p>
+        <h2>The full drop.</h2>
+      </div>
+      <div class="grid" id="grid"></div>
+    </section>
   </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="footer">
+    <div class="footer__top">
+      <img class="footer__logo" src="assets/logo.svg" alt="Written">
+      <form class="news" id="newsForm">
+        <label for="newsEmail">Get first look at the next drop</label>
+        <div class="news__row">
+          <input id="newsEmail" type="email" placeholder="you@email.com" required>
+          <button class="btn btn--light" type="submit">Join</button>
+        </div>
+        <p class="form-msg" id="newsMsg" role="status"></p>
+      </form>
+    </div>
+    <div class="footer__bottom">
+      <span>© <span id="year"></span> Written</span>
+      <span>Prototype — content and prices are placeholders</span>
+    </div>
+  </footer>
+
+  <!-- ============ CART DRAWER ============ -->
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="cart" id="cart" aria-label="Cart" aria-hidden="true">
+    <header class="cart__head">
+      <h2>Your cart</h2>
+      <button class="icon-btn" id="cartClose" aria-label="Close cart">✕</button>
+    </header>
+    <div class="cart__body" id="cartBody"></div>
+    <footer class="cart__foot">
+      <div class="cart__row"><span>Subtotal</span><strong id="cartSubtotal">—</strong></div>
+      <p class="cart__note">Delivery calculated at checkout.</p>
+      <button class="btn btn--dark btn--block" id="checkoutBtn">Checkout</button>
+    </footer>
+  </aside>
+
+  <!-- ============ CHECKOUT ============ -->
+  <div class="checkout" id="checkout" role="dialog" aria-modal="true" aria-labelledby="coTitle" hidden>
+    <div class="checkout__inner">
+      <header class="checkout__head">
+        <img src="assets/logo.svg" alt="Written" class="checkout__logo">
+        <ol class="steps" id="steps">
+          <li class="is-active">Details</li><li>Delivery</li><li>Review</li>
+        </ol>
+        <button class="icon-btn" id="coClose" aria-label="Close checkout">✕</button>
+      </header>
+      <div class="checkout__grid">
+        <div class="checkout__main">
+          <h2 id="coTitle" class="sr-only">Checkout</h2>
+          <!-- step 1 -->
+          <form class="co-step" data-step="0" id="coDetails" novalidate>
+            <h3>Contact &amp; shipping</h3>
+            <div class="fields">
+              <label class="f f--full">Email<input name="email" type="email" required autocomplete="email"></label>
+              <label class="f">First name<input name="first" required autocomplete="given-name"></label>
+              <label class="f">Last name<input name="last" required autocomplete="family-name"></label>
+              <label class="f f--full">Address<input name="address" required autocomplete="street-address"></label>
+              <label class="f">City<input name="city" required autocomplete="address-level2"></label>
+              <label class="f">Postal code<input name="zip" autocomplete="postal-code"></label>
+              <label class="f f--full">Phone<input name="phone" type="tel" required autocomplete="tel"></label>
+            </div>
+            <p class="form-msg" role="status"></p>
+            <button class="btn btn--dark" type="submit">Continue to delivery</button>
+          </form>
+          <!-- step 2 -->
+          <form class="co-step" data-step="1" id="coDelivery" hidden>
+            <h3>Delivery</h3>
+            <div class="options" id="shipOptions"></div>
+            <h3>Payment</h3>
+            <div class="pay-placeholder">
+              <strong>Payments not connected yet</strong>
+              <span>This is a demo. Stripe and PayPal will be added in the development phase — no card details are collected here.</span>
+            </div>
+            <div class="co-actions">
+              <button class="btn btn--ghost" type="button" data-back>Back</button>
+              <button class="btn btn--dark" type="submit">Review order</button>
+            </div>
+          </form>
+          <!-- step 3 -->
+          <div class="co-step" data-step="2" id="coReview" hidden>
+            <h3>Review</h3>
+            <dl class="review" id="reviewList"></dl>
+            <div class="co-actions">
+              <button class="btn btn--ghost" type="button" data-back>Back</button>
+              <button class="btn btn--dark" type="button" id="placeOrder">Place demo order</button>
+            </div>
+          </div>
+          <!-- done -->
+          <div class="co-step co-done" data-step="3" hidden>
+            <span class="gem gem--lg" aria-hidden="true"></span>
+            <h3>Order placed (demo)</h3>
+            <p>Order <strong id="orderNo"></strong> — thanks, <span id="orderName"></span>. In the live store this is where the confirmation email and payment receipt would come in.</p>
+            <button class="btn btn--dark" type="button" id="coFinish">Back to the store</button>
+          </div>
+        </div>
+        <aside class="checkout__summary">
+          <h3>Order summary</h3>
+          <ul class="sum-items" id="sumItems"></ul>
+          <div class="cart__row"><span>Subtotal</span><span id="sumSub"></span></div>
+          <div class="cart__row"><span>Delivery</span><span id="sumShip">—</span></div>
+          <div class="cart__row cart__row--total"><span>Total</span><strong id="sumTotal"></strong></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SIZE GUIDE ============ -->
+  <dialog class="sizeguide" id="sizeGuide">
+    <h3>Size guide</h3>
+    <p class="muted">Placeholder measurements — replace with the client's real chart.</p>
+    <table>
+      <thead><tr><th>Size</th><th>Waist (in)</th><th>Waist (cm)</th></tr></thead>
+      <tbody>
+        <tr><td>S</td><td>28–30</td><td>71–76</td></tr>
+        <tr><td>M</td><td>31–33</td><td>79–84</td></tr>
+        <tr><td>L</td><td>34–36</td><td>86–91</td></tr>
+        <tr><td>XL</td><td>37–39</td><td>94–99</td></tr>
+        <tr><td>XXL</td><td>40–42</td><td>102–107</td></tr>
+      </tbody>
+    </table>
+    <form method="dialog"><button class="btn btn--dark">Close</button></form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/js/diamond.js" defer></script>
+  <script src="assets/js/app.js" defer></script>
 </body>
 </html>
