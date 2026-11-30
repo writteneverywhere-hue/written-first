@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>leg form dev</title>
+<style>html,body{margin:0;background:#e9eaee;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "../assets/vendor/three/build/three.module.js", "three/addons/": "../assets/vendor/three/addons/" } }</script>
+</head><body>
+<script type="module">
+// ?b=white&t=royal-blue&ry=-0.32&rx=0.1&d=9.5&lc=%23a7a39d&above=0.72&x=0&y=0&ty=0
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createSock } from '../assets/js/gl/sock.js';
+import { makeShadow } from '../assets/js/gl/engine.js';
+const q = new URLSearchParams(location.search);
+const num = (k, d) => q.has(k) ? +q.get(k) : d;
+const r = new THREE.WebGLRenderer({ antialias: true });
+r.setPixelRatio(1); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.NeutralToneMapping; r.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#e9eaee');
+scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.035).texture; scene.environmentIntensity = 0.6;
+const key = new THREE.DirectionalLight(0xffffff, 1.7); key.position.set(3, 5, 6); scene.add(key);
+const fill = new THREE.DirectionalLight(0xdfe4ff, 0.45); fill.position.set(-5, 1, 2); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffffff, 1.1); rim.position.set(-2, 4, -6); scene.add(rim);
+const cam = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, 0.02, 100);
+const d = num('d', 9.5), ty = num('ty', 0);
+cam.position.set(0, ty + 0.25 * d / 9.5, d); cam.lookAt(0, ty, 0);
+const sock = await createSock(q.get('b') || 'white', q.get('t') || 'royal-blue', 1, { leg: { above: num('above', 0.72) } });
+const lm = sock.userData.form.userData.material;
+if (q.has('lc')) lm.color.set(q.get('lc'));
+if (q.has('rough')) lm.roughness = +q.get('rough');
+if (q.has('cc')) lm.clearcoat = +q.get('cc');
+const pose = new THREE.Group(); pose.add(sock); scene.add(pose);
+pose.position.set(num('x', 0), num('y', 0), 0);
+pose.rotation.set(num('rx', 0.1), num('ry', -0.32), 0);
+const sh = makeShadow(3.2, 0.28); sh.position.y = -1.75; scene.add(sh);
+await new Promise(res => setTimeout(res, 300));
+r.render(scene, cam);
+window.__done = true;
+</script></body></html>

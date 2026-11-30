@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { ribNormal } from './materials.js';
 import { smoothstep } from './engine.js';
 import { SOCK_BASES, THREADS } from '../data.js';
+import { createLegForm } from './legForm.js';
 
 const bump = (x, c, w) => Math.exp(-((x - c) * (x - c)) / (2 * w * w));
 const RIBS = 32;
@@ -24,13 +25,37 @@ export const LOGO = { u: 0.25, s: 0.128, hu: 0.075 }; // embroidery centre (u ar
 const geoCache = new Map();                // one geometry per detail level
 
 function radiusAt(s) {
-  let r = 0.3 - 0.034 * smoothstep(0.05, 0.42, s);          // leg tapers to the ankle
+  let r = 0.34 - 0.09 * smoothstep(0.03, 0.44, s);           // lower calf tapers to the ankle
   r += 0.011 * (1 - smoothstep(0.05, 0.066, s));             // folded welt is a touch fuller
-  r += 0.018 * bump(s, 0.55, 0.05);                          // heel fullness
-  r += 0.014 * bump(s, 0.78, 0.07);                          // ball of the foot
+  r += 0.018 * bump(s, 0.56, 0.05);                          // heel fullness
+  r += 0.022 * bump(s, 0.8, 0.07);                           // ball of the foot
   r -= 0.016 * smoothstep(0.84, 0.92, s);
   const toeK = s > 0.88 ? (s - 0.88) / 0.12 : 0;
   return r * Math.sqrt(Math.max(0, 1 - toeK * toeK));       // rounded toe cap
+}
+
+/* The sock as worn on a foot: one cross-section function shared by the mesh, surfaceAt and the leg form.
+   th = 0 is the front (shin, then the top of the foot), π the back (calf, heel, sole), π/2 the outer side. */
+const Zax = new THREE.Vector3(0, 0, 1);
+const heelDir = new THREE.Vector3(-1, -0.9, 0).normalize();
+const _d = new THREE.Vector3(), _dn = new THREE.Vector3();
+function sectionPoint(s, th, P, Nip, out) {
+  const c = Math.cos(th), sn = Math.sin(th);
+  const foot = smoothstep(0.52, 0.68, s);
+  const instep = smoothstep(0.54, 0.65, s) * (1 - smoothstep(0.66, 0.95, s));
+  const aTop = 1 + 0.22 * instep - 0.5 * smoothstep(0.68, 0.97, s);   // the top of the foot rises to the ankle, thins to the toes
+  const aBot = 1 - 0.28 * foot;                                       // the sole stays flat
+  const b = 1 + 0.1 * foot + 0.05 * bump(s, 0.8, 0.06);               // widest across the ball
+  _d.copy(Nip).multiplyScalar(c * (c > 0 ? aTop : aBot)).addScaledVector(Zax, sn * b);
+  _dn.copy(_d).normalize();
+  const back = Math.max(0, -c);
+  let rr = radiusAt(s);
+  rr += 0.12 * bump(s, 0.56, 0.045) * Math.pow(Math.max(0, _dn.dot(heelDir)), 2.0);           // heel
+  rr -= 0.03 * foot * Math.pow(Math.max(0, -_dn.y), 3);                                       // flatter sole
+  rr -= 0.032 * bump(s, 0.465, 0.035) * Math.pow(back, 2.5) * (1 - foot);                     // Achilles: the hollow above the heel
+  rr += 0.02 * (bump(s, 0.515, 0.022) * Math.pow(Math.max(0, sn), 8) + bump(s, 0.5, 0.022) * Math.pow(Math.max(0, -sn), 8)); // ankle bones
+  rr += 0.036 * Math.pow(back, 1.5) * smoothstep(0.06, 0.1, s) * (1 - smoothstep(0.12, 0.34, s)); // bottom of the calf under the cuff
+  return out.copy(P).addScaledVector(_d, rr);
 }
 
 export function sockGeometry(detail = 1) {
@@ -42,34 +67,26 @@ export function sockGeometry(detail = 1) {
   const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
   const along = Math.round(260 * detail), around = Math.round(RIBS * 4 * detail);
   const L = curve.getLength();
-  const Z = new THREE.Vector3(0, 0, 1);
 
   const N = (along + 1) * (around + 1);
   const pos = new Float32Array(N * 3), smooth = new Float32Array(N * 3), uv = new Float32Array(N * 2);
-  const heelDir = new THREE.Vector3(-1, -0.9, 0).normalize();
-  const P = new THREE.Vector3(), T = new THREE.Vector3(), Nip = new THREE.Vector3(), d = new THREE.Vector3(), dn = new THREE.Vector3();
+  const P = new THREE.Vector3(), T = new THREE.Vector3(), Nip = new THREE.Vector3(), sp = new THREE.Vector3(), off = new THREE.Vector3();
   let k = 0, q = 0;
   for (let i = 0; i <= along; i++) {
     const s = i / along;
     curve.getPointAt(s, P);
     curve.getTangentAt(s, T);
     Nip.set(-T.y, T.x, 0).normalize();          // in-plane normal: front of the leg, top of the foot
-    const r = radiusAt(s);
-    const flat = smoothstep(0.52, 0.68, s);     // the foot is flatter and wider than the leg
-    const a = 1 - 0.3 * flat, b = 1 + 0.1 * flat;
     const rib = smoothstep(LEG0 - 0.004, LEG0 + 0.01, s) * (1 - smoothstep(LEG1 - 0.04, LEG1 + 0.02, s));
     for (let j = 0; j <= around; j++) {
       const th = (j / around) * Math.PI * 2;
-      d.set(0, 0, 0).addScaledVector(Nip, Math.cos(th) * a).addScaledVector(Z, Math.sin(th) * b);
-      dn.copy(d).normalize();
-      let rr = r;
-      rr += 0.11 * bump(s, 0.555, 0.045) * Math.pow(Math.max(0, dn.dot(heelDir)), 2.0); // heel cup
-      rr -= 0.03 * flat * Math.pow(Math.max(0, -dn.y), 3);    // flatter sole
       // the smooth surface drives the shading; the ribbed one only shapes the silhouette
-      smooth[k] = P.x + d.x * rr; smooth[k + 1] = P.y + d.y * rr; smooth[k + 2] = P.z + d.z * rr;
+      sectionPoint(s, th, P, Nip, sp);
+      smooth[k] = sp.x; smooth[k + 1] = sp.y; smooth[k + 2] = sp.z;
       const rib01 = Math.pow(0.5 + 0.5 * Math.cos(th * RIBS), 1.6);
-      const rw = rr + rib * 0.009 * (rib01 - 0.5);
-      pos[k++] = P.x + d.x * rw; pos[k++] = P.y + d.y * rw; pos[k++] = P.z + d.z * rw;
+      off.copy(sp).sub(P); const rr = off.length();
+      if (rr > 1e-6) off.multiplyScalar((rr + rib * 0.009 * (rib01 - 0.5)) / rr);
+      pos[k++] = P.x + off.x; pos[k++] = P.y + off.y; pos[k++] = P.z + off.z;
       uv[q++] = j / around; uv[q++] = 1 - s;
     }
   }
@@ -107,19 +124,12 @@ export function sockGeometry(detail = 1) {
   const logoW = 2 * LOGO.hu * C;
   const logoHs = (logoW / LOGO_ASPECT) / 2 / L;
   // smooth surface point at (u around, s along) — same formula as the mesh, without ribs
-  const sP = new THREE.Vector3(), sT = new THREE.Vector3(), sN = new THREE.Vector3(), sD = new THREE.Vector3(), sDn = new THREE.Vector3();
+  const sP = new THREE.Vector3(), sT = new THREE.Vector3(), sN = new THREE.Vector3();
   function surfaceAt(u, s, out) {
     s = Math.min(1, Math.max(0, s));
     curve.getPointAt(s, sP); curve.getTangentAt(s, sT);
     sN.set(-sT.y, sT.x, 0).normalize();
-    const flat = smoothstep(0.52, 0.68, s), a = 1 - 0.3 * flat, b = 1 + 0.1 * flat;
-    const th = u * Math.PI * 2;
-    sD.set(0, 0, 0).addScaledVector(sN, Math.cos(th) * a).addScaledVector(Z, Math.sin(th) * b);
-    sDn.copy(sD).normalize();
-    let rr = radiusAt(s);
-    rr += 0.11 * bump(s, 0.555, 0.045) * Math.pow(Math.max(0, sDn.dot(heelDir)), 2.0);
-    rr -= 0.03 * flat * Math.pow(Math.max(0, -sDn.y), 3);
-    return out.copy(sP).addScaledVector(sD, rr);
+    return sectionPoint(s, u * Math.PI * 2, sP, sN, out);
   }
   /** logo viewBox point (951.6 × 407.8) → (u, s) on the sock */
   const lr = { u: LOGO.u, s: LOGO.s, hu: LOGO.hu, hs: logoHs };
@@ -129,7 +139,7 @@ export function sockGeometry(detail = 1) {
     return { u: lr.u + (0.5 - lpx) * 2 * lr.hu, s: lr.s - (lpy - 0.5) * 2 * lr.hs };
   }
   const out = {
-    detail, geometry: g, curve, length: L, circumference: 2 * Math.PI * 0.29,
+    detail, geometry: g, curve, length: L, circumference: 2 * Math.PI * 0.305,
     logoU: LOGO.u, logoRect: new THREE.Vector4(LOGO.u, LOGO.s, LOGO.hu, logoHs),
     topRadius: radiusAt(0) + 0.002, topPoint: curve.getPointAt(0), topTangent: curve.getTangentAt(0),
     surfaceAt, logoToUS
@@ -324,8 +334,8 @@ export async function sockMaterial(baseKey, threadKey, geo) {
   return mat;
 }
 
-/** A full sock: outer knit, darker inside, and a turned cuff hem. */
-export async function createSock(base = 'white', thread = 'royal-blue', detail = 1) {
+/** A full sock: outer knit, darker inside, a turned cuff hem — worn on a display leg form when `leg` is given. */
+export async function createSock(base = 'white', thread = 'royal-blue', detail = 1, { leg = null } = {}) {
   const geo = sockGeometry(detail);
   const group = new THREE.Group();
   const mat = await sockMaterial(base, thread, geo);
@@ -339,15 +349,20 @@ export async function createSock(base = 'white', thread = 'royal-blue', detail =
   hem.position.copy(geo.topPoint);
   hem.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), geo.topTangent);
   group.add(outer, inner, hem);
+  const form = leg ? createLegForm(geo, leg === true ? {} : leg) : null;
+  if (form) group.add(form);
+  // centre on the sock itself, so framing doesn't depend on the form
   const box = new THREE.Box3().setFromObject(outer);
   const c = box.getCenter(new THREE.Vector3());
   for (const m of group.children) m.position.sub(c);
   let tween = null;
   group.userData = {
-    outer, inner, hem, base, thread, centre: c, geo,
+    outer, inner, hem, form, base, thread, centre: c, geo,
     /** how much of the logo has been embroidered, in needle order (0 → 1) */
     setStitch(v) { U.uStitch.value = v; },
     get stitch() { return U.uStitch.value; },
+    /** where the colour dye line is along the sock (0 cuff → 1 toe; ≥ 1.04 when idle) */
+    get sweep() { return U.uSweep.value; },
     /** world position of a point of the logo (viewBox units) on the sock's surface */
     embPoint(vx, vy, out = new THREE.Vector3(), lift = 0) {
       const { u, s } = geo.logoToUS(vx, vy);
@@ -356,12 +371,12 @@ export async function createSock(base = 'white', thread = 'royal-blue', detail =
       out.sub(c);
       return out.applyMatrix4(group.matrixWorld);
     },
-    /** Change colourway. animate = a dye line sweeps from cuff to toe in the new thread colour. */
-    setColorway(b, t, animate = true) {
+    /** Change colourway. animate = a dye line sweeps from cuff to toe in the new thread colour,
+        starting after `delay` seconds (the old colours stay on until then). */
+    setColorway(b, t, animate = true, delay = 0) {
       const n = colours(b, t);
-      // whatever is on screen now becomes the "from" colour
-      const from = (U.uSweep.value >= 1.04 || U.uSweep.value < -0.04) ? 'B' : null;
-      if (from) { U.uBaseA.value.copy(U.uBaseB.value); U.uInkA.value.copy(U.uInkB.value); U.uThreadA.value.copy(U.uThreadB.value); U.uMetalA.value = U.uMetalB.value; U.uDarkA.value = U.uDarkB.value; }
+      // the last colourway becomes the "from" colour (an unfinished sweep is treated as done)
+      U.uBaseA.value.copy(U.uBaseB.value); U.uInkA.value.copy(U.uInkB.value); U.uThreadA.value.copy(U.uThreadB.value); U.uMetalA.value = U.uMetalB.value; U.uDarkA.value = U.uDarkB.value;
       U.uBaseB.value.copy(n.base); U.uInkB.value.copy(n.ink); U.uThreadB.value.copy(n.thread); U.uMetalB.value = n.metal; U.uDarkB.value = n.dark;
       const sheenFrom = mat.sheenColor.clone(), innerFrom = innerMat.color.clone(), hemFrom = hemMat.color.clone();
       const innerTo = new THREE.Color(SOCK_BASES[b].base).multiplyScalar(0.55), hemTo = n.base;
@@ -372,7 +387,7 @@ export async function createSock(base = 'white', thread = 'royal-blue', detail =
       const o = { p: -0.06 };
       U.uSweep.value = -0.06;
       tween = window.gsap.to(o, {
-        p: 1.12, duration: 1.35, ease: 'power2.inOut',
+        p: 1.12, duration: 1.35, ease: 'power2.inOut', delay,
         onUpdate: () => {
           U.uSweep.value = o.p;
           const k = THREE.MathUtils.clamp(o.p, 0, 1);

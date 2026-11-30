@@ -1,6 +1,6 @@
 /* =========================================================
    Hero: the 3D Written signature with a refracting diamond,
-   surrounded by floating 3D socks and gems. Reacts to the
+   surrounded by floating 3D socks (worn on display leg forms) and gems. Reacts to the
    cursor (tilt + depth parallax) and to scroll (flies apart).
    ========================================================= */
 import * as THREE from 'three';
@@ -36,7 +36,7 @@ export async function createHero(engine, el) {
   ];
   const socks = [];
   for (const spot of sockSpots) {
-    const sk = await createSock(spot.b, spot.t, isSmall() ? 0.6 : 0.8);
+    const sk = await createSock(spot.b, spot.t, isSmall() ? 0.6 : 0.8, { leg: { above: 0.62, around: isSmall() ? 48 : 64 } });
     sk.position.fromArray(spot.p);
     sk.rotation.set(...spot.r);
     sk.scale.setScalar(spot.s);

@@ -8,7 +8,11 @@
                       that squash and spring back under a footstep
      3  Ribs          the leg, magnified: rib knit that stretches open
                       and turns to its side so you see the yarn path
-     4  Colour        configurator (colourways, drag to spin)
+     4  Colour        configurator: the logo side faces you; every colour
+                      change glides the camera onto the Written + diamond,
+                      the dye line stitches the new colour through, then
+                      it pulls back to the whole sock (drag to spin)
+   The sock is worn on a satin display leg form (legForm.js).
    Progress comes from ScrollTrigger (state.progress); the DOM layer
    reads state.chapter / state.step for captions.
    ========================================================= */
@@ -27,6 +31,7 @@ const P = {
   toColour: [0.86, 0.92]
 };
 const seg = (p, [a, b]) => clamp((p - a) / (b - a), 0, 1);
+const TAU = Math.PI * 2;
 const ease = x => x * x * (3 - 2 * x);
 const LOGO_C = [470, 205], DIAMOND = [922, 210];      // logo viewBox points
 /** which caption (chapter 0–2, or -1) and which step of the rail (0–4) belong to a progress */
@@ -45,7 +50,7 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
   const fill = new THREE.DirectionalLight(0xdfe4ff, 0.45); fill.position.set(-5, 1, 2); scene.add(fill);
   const rim = new THREE.DirectionalLight(0xffffff, 1.1); rim.position.set(-2, 4, -6); scene.add(rim);
 
-  const sock = await createSock('white', 'royal-blue', isSmall() ? 0.75 : 1);
+  const sock = await createSock('white', 'royal-blue', isSmall() ? 0.75 : 1, { leg: { above: 1.0, around: isSmall() ? 72 : 96 } });
   const spin = new THREE.Group(), pose = new THREE.Group();
   spin.add(sock); pose.add(spin); scene.add(pose);
   const shadow = makeShadow(3.2, 0.28); shadow.position.y = -1.75; scene.add(shadow);
@@ -69,17 +74,19 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
   burst.frustumCulled = false; burst.instanceMatrix.setUsage(THREE.DynamicDrawUsage); burst.visible = false;
   scene.add(burst);
   const bP = new Float32Array(BURST * 3), bV = new Float32Array(BURST * 3), bS = new Float32Array(BURST), bR = new Float32Array(BURST * 2);
-  const bDummy = new THREE.Object3D(); let burstT = 99;
+  const bDummy = new THREE.Object3D(); let burstT = 99, burstK = 1;
   const white = new THREE.Color('#ffffff');
   for (let i = 0; i < BURST; i++) { bDummy.scale.setScalar(0); bDummy.updateMatrix(); burst.setMatrixAt(i, bDummy.matrix); burst.setColorAt(i, white); }
-  function fireBurst(threadKey) {
-    const origin = sock.userData.embPoint(...DIAMOND, new THREE.Vector3());
+  // k scales the burst to the camera distance, so it reads the same zoomed in on the logo or pulled back
+  function fireBurst(threadKey, k = 1) {
+    const origin = sock.userData.embPoint(...DIAMOND, new THREE.Vector3(), 0.01);
     const c = new THREE.Color(THREADS[threadKey].hex);
+    burstK = k;
     for (let i = 0; i < BURST; i++) {
       bP[i * 3] = origin.x; bP[i * 3 + 1] = origin.y; bP[i * 3 + 2] = origin.z;
       const a = Math.random() * Math.PI * 2, up = 1.5 + Math.random() * 2.5, out = 1.2 + Math.random() * 2.2;
-      bV[i * 3] = Math.cos(a) * out; bV[i * 3 + 1] = up; bV[i * 3 + 2] = Math.sin(a) * out + 1.2;
-      bS[i] = 0.05 + Math.random() * 0.07; bR[i * 2] = Math.random() * 6; bR[i * 2 + 1] = (Math.random() - 0.5) * 14;
+      bV[i * 3] = Math.cos(a) * out * k; bV[i * 3 + 1] = up * k; bV[i * 3 + 2] = (Math.sin(a) * out + 1.2) * k;
+      bS[i] = (0.05 + Math.random() * 0.07) * k; bR[i * 2] = Math.random() * 6; bR[i * 2 + 1] = (Math.random() - 0.5) * 14;
       burst.setColorAt(i, c);
     }
     burst.instanceColor.needsUpdate = true; burstT = 0; burst.visible = true;
@@ -88,7 +95,7 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
   const state = {
     progress: 0, smooth: 0, chapter: -1, step: 0,
     dragVel: 0, dragOffset: 0, dragging: false,
-    colourSpin: 0, colourTarget: 0,
+    idleT: 9, focusHold: 0, focusW: 0, burstFor: null, camDist: 9,
     hold: false, zoom: 0, leading: false
   };
 
@@ -99,7 +106,7 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
     if (e.target.closest('button,a,input,label,select')) return;
     downX = e.clientX; downY = e.clientY;
     if (inEmb()) { clearTimeout(holdTimer); holdTimer = setTimeout(() => { state.hold = true; }, e.pointerType === 'mouse' ? 0 : 220); return; }
-    state.dragging = true; lastX = e.clientX; el.setPointerCapture?.(e.pointerId);
+    state.dragging = true; state.idleT = 0; lastX = e.clientX; el.setPointerCapture?.(e.pointerId);
   });
   el.addEventListener('pointermove', e => {
     if (!state.hold && Math.hypot(e.clientX - downX, e.clientY - downY) > 12) clearTimeout(holdTimer);
@@ -111,11 +118,16 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
   el.addEventListener('pointerup', release); el.addEventListener('pointercancel', release); el.addEventListener('pointerleave', () => { if (!state.dragging) release(); });
   el.addEventListener('contextmenu', e => { if (state.hold) e.preventDefault(); });
 
+  const diaS = geo => geo.logoToUS(...DIAMOND).s;
   function setColour(base, thread) {
     if (base === sock.userData.base && thread === sock.userData.thread) return;
-    state.colourTarget += Math.PI * 2;
-    sock.userData.setColorway(base, thread, !reduceMotion);
-    fireBurst(thread);
+    // in the configurator: turn the logo side to the camera and glide in on the Written + diamond,
+    // then let the dye line stitch the new colour through once the camera has arrived
+    const inCol = state.smooth > P.toColour[0] && !reduceMotion;
+    const lead = inCol ? (state.focusW > 0.6 ? 0.12 : 0.55) : 0;
+    if (inCol) { state.focusHold = 2.7; state.dragVel = 0; }
+    sock.userData.setColorway(base, thread, !reduceMotion, lead);
+    state.burstFor = thread;              // fires as the dye line crosses the diamond
     const yarnBase = base === 'black' ? '#2b2b30' : '#f3f2ee';
     rib.userData.setColours(yarnBase, THREADS[thread].hex);
     terry.userData.setColours(yarnBase, base === 'black' ? '#3a3a40' : '#f7f6f2');
@@ -125,6 +137,7 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
   const tmp = new THREE.Vector3(), focus = new THREE.Vector3(), camTarget = new THREE.Vector3();
   const logoC = new THREE.Vector3(), diaW = new THREE.Vector3(), heelW = new THREE.Vector3(), legW = new THREE.Vector3();
   const geo = sock.userData.geo;
+  const diamondS = diaS(geo);
   // detail points on the sock (group-local, recomputed into world each frame)
   const heelLocal = geo.surfaceAt(0.5, 0.56, new THREE.Vector3()).sub(sock.userData.centre);
   const legLocal = geo.surfaceAt(0.32, 0.28, new THREE.Vector3()).sub(sock.userData.centre);
@@ -159,25 +172,36 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
 
       // ---------- sock pose: overview → embroidery → cushion → ribs → colour ----------
       const side = small ? 0 : 1;
+      // (the sock is centred on itself; the leg form rises ~1 above the cuff, hence the lower y's)
       const poses = [
-        { x: 1.25 * side, y: small ? -0.75 : 0, ry: -0.32, rx: 0.1, s: 1 },
+        { x: 1.25 * side, y: small ? -1.02 : -0.28, ry: -0.32, rx: 0.1, s: small ? 0.76 : 1 },
         { x: 0, y: 0, ry: 0, rx: 0.04, s: 1 },
-        { x: -0.45 * side, y: small ? 0.5 : -0.05, ry: 0.85, rx: 0.3, s: small ? 0.0001 : 0.72 },
-        { x: -0.45 * side, y: small ? 0.5 : 0.0, ry: 1.35, rx: 0.08, s: small ? 0.0001 : 0.72 },
-        { x: 1.3 * side, y: small ? 0.95 : 0, ry: Math.PI * 2 - 0.6, rx: 0.12, s: 1 }
+        { x: -0.22 * side, y: small ? 0.5 : -0.24, ry: 0.85, rx: 0.24, s: small ? 0.0001 : 0.7 },
+        { x: -0.3 * side, y: small ? 0.5 : -0.18, ry: 1.35, rx: 0.08, s: small ? 0.0001 : 0.7 },
+        // colour: the logo side faces the camera (the diamond square on, the foot turned a little toward you)
+        { x: small ? 0.1 : -0.32, y: small ? -0.12 : -0.22, ry: TAU - 0.3, rx: 0.1, s: small ? 0.8 : 1 }
       ];
       const chain = [kEmb, kCush, kRibs, kCol];
       let ps = { ...poses[0] };
       chain.forEach((k, i) => { const b = poses[i + 1]; for (const key of Object.keys(ps)) ps[key] = lerp(ps[key], b[key], k); });
-      // drag / idle spin only where it makes sense
+      // drag to spin in the overview and the configurator; it always comes back to the logo side
       const free = p < P.toEmb[0] || p > P.toColour[0];
-      if (!state.dragging) { state.dragOffset += state.dragVel; state.dragVel *= Math.pow(0.9, dt * 60); state.dragOffset = damp(state.dragOffset, 0, free && p > 0.9 ? 0 : 1.2, dt); }
-      const idle = (p > 0.93 && !reduceMotion) ? t * 0.25 : 0;
-      state.colourSpin = damp(state.colourSpin, state.colourTarget, 4.5, dt);
+      if (state.focusHold > 0) state.focusHold = kCol > 0.6 ? state.focusHold - dt : 0;
+      state.focusW = damp(state.focusW, state.focusHold > 0 ? 1 : 0, state.focusHold > 0 ? 3.4 : 2.1, dt);
+      const wF = ease(clamp(state.focusW, 0, 1)) * kCol;        // camera on the logo after a colour change
+      if (!state.dragging) {
+        state.dragOffset += state.dragVel; state.dragVel *= Math.pow(0.9, dt * 60);
+        state.idleT += dt;
+        const home = Math.round(state.dragOffset / TAU) * TAU;
+        const rate = !free ? 3 : state.focusHold > 0 ? 6 : state.idleT > 2.2 ? 1.4 : 0;
+        if (rate) state.dragOffset = damp(state.dragOffset, home, rate, dt);
+      }
+      // a slow sway in the configurator instead of a full spin, so the Written + diamond never turn away
+      const sway = reduceMotion ? 0 : Math.sin(t * 0.5) * 0.2 * kCol * (1 - wF);
       pose.position.set(ps.x, ps.y, 0);
       pose.rotation.set(ps.rx, ps.ry, 0);
       pose.scale.setScalar(ps.s);
-      spin.rotation.y = (free ? state.dragOffset : 0) + idle + state.colourSpin;
+      spin.rotation.y = state.dragOffset + sway;
       pose.updateMatrixWorld(true);
       shadow.position.set(ps.x, -1.75 * ps.s + ps.y, 0); shadow.scale.setScalar(ps.s); shadow.visible = ps.s > 0.05;
       sock.visible = ps.s > 0.01;
@@ -190,15 +214,22 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
 
       // ---------- camera ----------
       // per-phase framing: [focus point, ndc offset, distance]
-      const f0 = { pt: tmp.set(0, 0, 0).clone(), nx: 0, ny: 0, d: 9.5 };
+      const f0 = { pt: tmp.set(0, 0, 0).clone(), nx: 0, ny: 0, d: small ? 9.5 : 10 };
       const embFocus = logoC.clone().lerp(diaW, macro * 0.85);
       const f1 = { pt: embFocus, nx: small ? 0 : lerp(0.3, 0.05, macro), ny: small ? lerp(-0.22, -0.05, macro) : 0, d: lerp(small ? 2.5 : 1.75, small ? 0.5 : 0.3, macro) };
       const f2 = { pt: new THREE.Vector3(small ? 0 : 0.3, small ? -0.2 : 0, 0), nx: 0, ny: 0, d: small ? 10.5 : 8.2 };
       const f3 = { pt: new THREE.Vector3(small ? 0 : 0.3, small ? -0.2 : 0, 0), nx: 0, ny: 0, d: small ? 10.5 : 8.2 };
-      const f4 = { pt: new THREE.Vector3(0, 0, 0), nx: 0, ny: 0, d: 9.0 };
+      const f4 = { pt: new THREE.Vector3(0, 0, 0), nx: 0, ny: 0, d: small ? 9.2 : 9.4 };
       const F = [f0, f1, f2, f3, f4];
       let fp = f0.pt.clone(), fnx = f0.nx, fny = f0.ny, fd = f0.d;
       chain.forEach((k, i) => { const b = F[i + 1]; fp.lerp(b.pt, k); fnx = lerp(fnx, b.nx, k); fny = lerp(fny, b.ny, k); fd = lerp(fd, b.d, k); });
+      // colour change: glide in on the Written + diamond (clear of the buy panel), hold, pull back
+      if (wF > 0.001) {
+        fp.lerp(logoC.clone().lerp(diaW, 0.55), wF);
+        fnx = lerp(fnx, small ? 0 : -0.14, wF); fny = lerp(fny, small ? 0.4 : 0.1, wF);
+        fd = lerp(fd, small ? 2.0 : 1.55, wF);
+      }
+      state.camDist = fd;
       // press & hold: dive toward the pointer over the logo
       if (state.zoom > 0.001) {
         const ptr = engine.pointer;
@@ -209,11 +240,12 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
         fd *= 1 - 0.62 * state.zoom;
       }
       placeAt(fp, fnx, fny, fd, aspect);
-      const sway = 1 - Math.max(macro, state.zoom) * 0.85;
-      camera.position.set(camTarget.x + engine.pointer.nx * 0.15 * sway, camTarget.y + 0.25 * (fd / 9.5) + engine.pointer.ny * 0.1 * sway, camTarget.z + fd);
+      const drift = 1 - Math.max(macro, state.zoom, wF) * 0.85;
+      camera.position.set(camTarget.x + engine.pointer.nx * 0.15 * drift, camTarget.y + 0.25 * (fd / 9.5) + engine.pointer.ny * 0.1 * drift, camTarget.z + fd);
       camera.lookAt(camTarget.x, camTarget.y, camTarget.z);
-      // light sweeps across the satin during the macro so the threads glint
-      key.position.set(lerp(3, -2.5, macro) + Math.sin(t * 0.6) * 0.4 * macro, 5, 6);
+      // light sweeps across the satin during the macro (and the colour close-up) so the threads glint
+      const glint = Math.max(macro, wF * 0.7);
+      key.position.set(lerp(3, -2.5, glint) + Math.sin(t * 0.6) * 0.4 * glint, 5, 6);
 
       // ---------- the needle stitches the logo ----------
       const WT = window.WrittenThread;
@@ -274,12 +306,18 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
         }
       }
 
-      // ---------- colour burst ----------
+      // ---------- colour burst: as the dye line crosses the diamond ----------
+      if (state.burstFor && sock.userData.sweep >= diamondS + 0.015) {
+        // sized for where the camera is headed (the close-up on the logo, or the whole sock)
+        const toward = state.focusHold > 0 ? (small ? 2.0 : 1.55) * 1.25 : state.camDist;
+        fireBurst(state.burstFor, clamp(toward / 9.4, 0.14, 1));
+        state.burstFor = null;
+      }
       if (burstT < 2.2) {
         burstT += dt;
         const life = Math.max(0, 1 - burstT / 2.2);
         for (let i = 0; i < BURST; i++) {
-          bV[i * 3 + 1] -= 6.5 * dt;
+          bV[i * 3 + 1] -= 6.5 * burstK * dt;
           bP[i * 3] += bV[i * 3] * dt; bP[i * 3 + 1] += bV[i * 3 + 1] * dt; bP[i * 3 + 2] += bV[i * 3 + 2] * dt;
           bR[i * 2] += bR[i * 2 + 1] * dt;
           bDummy.position.set(bP[i * 3], bP[i * 3 + 1], bP[i * 3 + 2]);
