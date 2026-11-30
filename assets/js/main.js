@@ -113,14 +113,34 @@ function goShop(id, thread) {
 const onLookPick = i => goShop(LOOK_ITEMS[i].shop, LOOK_ITEMS[i].thread);
 $('#lookShop').addEventListener('click', () => onLookPick(lookFront));
 
+/* ================= flat fallbacks (no WebGL, or a scene failed) ================= */
+function flatImg(parent, src, cls, alt = '') {
+  const img = document.createElement('img');
+  img.className = `flat ${cls}`; img.src = src; img.alt = alt; img.decoding = 'async';
+  parent.appendChild(img); return img;
+}
+function flat(name) {
+  if (name === 'hero') flatImg($('#top'), 'assets/logo-diamond.svg', 'flat--logo', 'Written');
+  if (name === 'sock') { flatImg($('#sockStage'), sockImages(sock.base, sock.thread).single || sockImages(sock.base, sock.thread).full, 'flat--sock', 'Written crew sock').id = 'sockFlat'; $('#sockStage').classList.add('is-flat'); }
+  if (name === 'pouch') flatImg($('#pouchStage'), 'assets/img/pouch.webp', 'flat--pouch', 'Written 3-pack pouch');
+  if (name === 'boxer') flatImg($('#boxerMedia'), boxerPhoto('A', boxerThread), 'flat--boxer', 'Written boxer brief').id = 'boxerFlat';
+  if (name === 'look') {
+    const row = document.createElement('div'); row.className = 'flat flat--look';
+    row.innerHTML = LOOK_ITEMS.map((it, i) => `<button data-i="${i}"><img src="${it.src}" alt="${it.title}" loading="lazy"><span>${it.title}</span></button>`).join('');
+    row.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) onLookPick(+b.dataset.i); });
+    $('#lookStage').appendChild(row); $('#lookStage').classList.add('is-flat');
+  }
+}
+
 /* ================= 3D ================= */
 let engine = null;
 const scenes = {};
 async function build3D() {
-  try { engine = new Engine($('#gl')); }
+  try { if (params.has('nogl')) throw new Error('forced flat mode'); engine = new Engine($('#gl')); }
   catch (err) {
     console.warn('WebGL unavailable — showing the flat version.', err);
     document.documentElement.classList.add('no-gl');
+    ['hero', 'sock', 'pouch', 'boxer', 'look'].forEach(flat);
     return;
   }
   progress(16);
@@ -134,7 +154,7 @@ async function build3D() {
   ];
   for (const [name, make, pct] of tasks) {
     try { scenes[name] = await make(); }
-    catch (err) { console.error(`3D scene "${name}" failed`, err); }
+    catch (err) { console.error(`3D scene "${name}" failed`, err); flat(name); }
     progress(pct);
   }
   for (const v of engine.views) { try { engine.renderer.compile(v.scene, v.camera); } catch (e) { /* ignore */ } }
@@ -160,6 +180,7 @@ function applySock() {
   setTimeout(() => { img.src = sockImages(sock.base, sock.thread).flat; img.alt = `Real photo: ${SOCK_BASES[sock.base].name} Written crew socks with ${THREADS[sock.thread].name} diamond`; img.onload = () => img.classList.remove('is-swapping'); }, 200);
   $('#sockRealName').textContent = `${SOCK_BASES[sock.base].name} · ${THREADS[sock.thread].name}`;
   scenes.sock && scenes.sock.setColour(sock.base, sock.thread);
+  const sf = $('#sockFlat'); if (sf) { const im = sockImages(sock.base, sock.thread); sf.src = im.single || im.full; }
 }
 $('#sockBase').addEventListener('click', e => {
   const b = e.target.closest('[data-base]'); if (!b || b.dataset.base === sock.base) return;
@@ -200,6 +221,7 @@ $('#boxerThreads').addEventListener('click', e => {
   const b = e.target.closest('.swatch'); if (!b || b.dataset.thread === boxerThread) return;
   boxerThread = b.dataset.thread;
   renderBoxerSwatches();
+  const bf = $('#boxerFlat'); if (bf) bf.src = boxerPhoto('A', boxerThread);
   const ph = scenes.boxer; if (!ph) return;
   ph.setSlot(0, boxerPhoto('A', boxerThread));
   ph.setSlot(1, boxerPhoto('B', boxerThread));
@@ -407,7 +429,9 @@ gsap.ticker.lagSmoothing(500, 33);
   progress(12);
   await build3D();
   progress(100);
-  await new Promise(r => setTimeout(r, fast ? 0 : 450));
+  // let the signature finish writing itself before the curtain lifts
+  const signEnd = 3519;   // ms: last stroke + the diamond (see .sig__m / .sig__dia)
+  await new Promise(r => setTimeout(r, fast ? 0 : Math.max(450, reduceMotion ? 0 : signEnd - performance.now())));
   gsap.ticker.remove(plTick);
   plNum.textContent = '100'; plBar.style.transform = 'scaleX(1)';
   window.scrollTo(0, 0);
