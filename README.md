@@ -1,18 +1,27 @@
-# Written — website prototype
+# Written — website prototype (v2)
 
-3D interactive prototype for **Written** (underwear & socks). Static site, no build step, no libraries — deploys straight to Vercel from `main`.
+Interactive 3D prototype for **Written** (boxer briefs & crew socks). Static site — no build step. Every push to `main` deploys on Vercel.
 
-## What's in it
-- **Hero** — real-time 3D blue diamond (WebGL, `assets/js/diamond.js`) with floating products that react to mouse and scroll.
-- **Product focus** — big product name, tilt/drag viewer, sizes, quantity, add to cart, motion-blur product switching.
-- **Try the look** — model lineup; tap one to bring it forward and shop what's in it.
-- **Signed.** — scroll-driven statement section.
-- **Details** — embroidery close-ups with 3D tilt.
-- **Collection** — quick add with size select.
-- **Cart drawer + demo checkout** — details → delivery → review → confirmation. **No payments are taken**; Stripe/PayPal come in the development phase.
+## What's inside
+| Section | What it does |
+|---|---|
+| Hero | 3D embroidered **Written** logo with a refracting blue diamond, floating 3D socks and gems; reacts to cursor and scroll |
+| The Crew Sock | Pinned, scroll-driven 3D product tour (embroidery → ribs → heel) with live hotspots, then a colour configurator (drag to spin) |
+| The Boxer Brief | Elastic 3D waistband you can grab and stretch (logos stretch with it), live stretch meter |
+| Lookbook | 3D ring of curved panels (photos + live 3D sock renders); scroll/drag to turn, click to shop |
+| Signed◆ | Statement section where the full stop is a real 3D diamond in a field of gems |
+| Shop | Product grid with hover image swap + quick add, cart drawer, 3-step **demo** checkout (no payments) |
+
+## Tech
+- **three.js r187** (vendored in `assets/vendor/three`) — one shared WebGL renderer draws every 3D section into its own area of the page (scissor views).
+- **GSAP 3.15** (ScrollTrigger, SplitText — free for commercial use) for scroll choreography and text reveals.
+- Self-hosted fonts: Archivo (variable) + Instrument Serif (OFL).
+- All 3D objects are generated in code (`assets/js/gl/`): `sock.js` (procedural sock), `logo3d.js`, `bandStage.js` (spring physics), `materials.js` (diamond shader, knit/rib/stitch normal maps).
 
 ## Editing
-- Products, prices, currency, delivery options: top of `assets/js/app.js` (`CURRENCY`, `SHIPPING`, `PRODUCTS`, `LOOKS`).
-- Colours and fonts: top of `assets/css/style.css` (`:root`).
-- Images: `assets/img/` (cut-outs were made from the client's photos; swap in studio product shots on white for best results).
-- Size guide numbers are placeholders (`index.html`, `#sizeGuide`).
+- Prices, currency, delivery options, products: `assets/js/shop.js`.
+- Colourways for the sock: `COLORWAYS` in `assets/js/gl/sock.js`.
+- Colours & fonts: top of `assets/css/style.css`.
+- To use a real 3D product model later: drop a `.glb` in `assets/models/` — `GLTFLoader` is already vendored.
+
+`dev/` holds a debug page and is excluded from deploys (`.vercelignore`).
