@@ -3,6 +3,8 @@
    Prices, currency and delivery options are placeholders —
    edit them here.
    ========================================================= */
+import { SOCK_BASES, THREADS, sockImages } from './data.js';
+
 export const CURRENCY = 'Rs';
 const LOCALE = 'en-US';
 const SHIPPING = [
@@ -11,13 +13,12 @@ const SHIPPING = [
   { id: 'cod', name: 'Cash on delivery', note: 'Pay when it arrives (demo)', price: 300 }
 ];
 const BOXER = ['S', 'M', 'L', 'XL', 'XXL'];
-const SOCK = ['S–M', 'L–XL'];
+export const SOCK_SIZES = ['UK 6–11'];
 
 export const PRODUCTS = [
-  { id: 'boxer', name: 'Signature Boxer Brief', price: 2490, img: 'assets/img/shop-boxer.webp', alt: 'assets/img/shop-boxer3.webp', sizes: BOXER },
-  { id: 'boxer-3', name: 'Boxer Brief 3-Pack', price: 6490, compare: 7470, img: 'assets/img/shop-boxer3.webp', alt: 'assets/img/shop-boxer.webp', sizes: BOXER, badge: 'Save' },
-  { id: 'socks-3', name: 'Crew Sock 3-Pack', price: 1990, img: 'assets/img/shop-socks.webp', alt: 'assets/img/detail-embroidery.webp', sizes: SOCK },
-  { id: 'set', name: 'The Essentials Set', price: 7990, compare: 8480, img: 'assets/img/shop-set.webp', alt: 'assets/img/shop-socks.webp', sizes: BOXER, badge: 'Bundle' }
+  { id: 'boxer', name: 'Signature Boxer Brief', price: 2490, sizes: BOXER, img: 'assets/img/shop-boxer.webp', alt: 'assets/img/shop-boxer3.webp', note: 'White · Royal Blue diamond' },
+  { id: 'socks-white', name: 'Crew Sock 3-Pack — White', price: 1990, sizes: SOCK_SIZES, base: 'white' },
+  { id: 'socks-black', name: 'Crew Sock 3-Pack — Black', price: 1990, sizes: SOCK_SIZES, base: 'black' }
 ];
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -39,21 +40,22 @@ export function toast(msg) {
 }
 
 export function initShop({ lock, unlock } = {}) {
-  let cart = store.get('written_cart_v2', []);
+  let cart = store.get('written_cart_v3', []);
   const cartEl = $('#cart'), scrim = $('#scrim');
 
   const subtotal = () => cart.reduce((s, l) => s + (byId(l.id)?.price || 0) * l.qty, 0);
   const count = () => cart.reduce((s, l) => s + l.qty, 0);
   const label = l => [l.variant, l.size && `Size ${l.size}`].filter(Boolean).join(' · ');
 
-  function save() { store.set('written_cart_v2', cart); render(); }
-  function add(id, size, qty = 1, variant = '') {
+  function save() { store.set('written_cart_v3', cart); render(); }
+  /** add(productId, size, qty, variantLabel, imageForTheCartLine) */
+  function add(id, size, qty = 1, variant = '', img = '') {
     const p = byId(id); if (!p) return;
     const line = cart.find(l => l.id === id && l.size === size && l.variant === variant);
-    if (line) line.qty = Math.min(line.qty + qty, 20); else cart.push({ id, size, qty, variant });
+    if (line) line.qty = Math.min(line.qty + qty, 20); else cart.push({ id, size, qty, variant, img: img || p.img });
     save();
     const c = $('#cartCount'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
-    toast(`Added ${p.name}${variant ? ' — ' + variant : ''} (${size})`);
+    toast(`Added ${p.name}${variant ? ' — ' + variant : ''}`);
   }
 
   function render() {
@@ -65,7 +67,7 @@ export function initShop({ lock, unlock } = {}) {
     } else {
       body.innerHTML = cart.map((l, i) => {
         const p = byId(l.id);
-        return `<div class="line"><img src="${p.img}" alt="">
+        return `<div class="line"><img src="${esc(l.img || p.img)}" alt="">
           <div><div class="line__name">${esc(p.name)}</div><div class="line__meta">${esc(label(l))}</div>
           <div class="line__qty"><button data-dq="-1" data-i="${i}" aria-label="Decrease quantity">−</button><span>${l.qty}</span><button data-dq="1" data-i="${i}" aria-label="Increase quantity">+</button></div></div>
           <div class="line__right">${money(p.price * l.qty)}<button class="line__remove" data-rm="${i}">Remove</button></div></div>`;
@@ -95,19 +97,45 @@ export function initShop({ lock, unlock } = {}) {
   scrim.addEventListener('click', close);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && cartEl.classList.contains('open')) close(); });
 
-  /* ---------- grid ---------- */
-  $('#grid').innerHTML = PRODUCTS.map(p => `
-    <article class="card" data-id="${p.id}">
-      <div class="card__media">
-        ${p.badge ? `<span class="card__badge">${p.badge}</span>` : ''}
-        <img src="${p.img}" alt="Written ${esc(p.name)}" loading="lazy"><img src="${p.alt}" alt="" loading="lazy">
-        <div class="card__quick"><p>Quick add — pick a size</p><div class="sizes">${p.sizes.map(s => `<button class="size" data-quick="${p.id}" data-size="${s}">${s}</button>`).join('')}</div></div>
-      </div>
-      <div class="card__meta"><b>${esc(p.name)}</b><span>${money(p.price)}${p.compare ? `<s>${money(p.compare)}</s>` : ''}</span></div>
-    </article>`).join('');
+  /* ---------- product grid ---------- */
+  const cardState = {};
+  function cardHTML(p) {
+    if (!p.base) {
+      return `<article class="card" data-id="${p.id}">
+        <div class="card__media"><img src="${p.img}" alt="Written ${esc(p.name)}" loading="lazy"><img src="${p.alt}" alt="" loading="lazy">
+          <div class="card__quick"><p>Quick add — pick a size</p><div class="sizes">${p.sizes.map(s => `<button class="size" data-quick="${p.id}" data-size="${s}">${s}</button>`).join('')}</div></div></div>
+        <div class="card__meta"><b>${esc(p.name)}</b><span>${money(p.price)}</span></div>
+        <div class="card__opts"><small>${esc(p.note)}</small></div>
+      </article>`;
+    }
+    const B = SOCK_BASES[p.base], t0 = B.threads[0], im = sockImages(p.base, t0);
+    cardState[p.id] = t0;
+    return `<article class="card" data-id="${p.id}">
+      <div class="card__media"><img class="card__main" src="${im.flat}" alt="Written ${esc(p.name)}, ${THREADS[t0].name} diamond" loading="lazy"><img class="card__alt" src="${im.single || im.emb}" alt="" loading="lazy">
+        <div class="card__quick"><p>Quick add — 3 pairs, one size</p><div class="sizes"><button class="size size--wide" data-quick="${p.id}" data-size="${SOCK_SIZES[0]}">Add 3 pairs · ${SOCK_SIZES[0]}</button></div></div></div>
+      <div class="card__meta"><b>${esc(p.name)}</b><span>${money(p.price)}</span></div>
+      <div class="card__opts"><div class="card__dots" role="radiogroup" aria-label="Diamond thread colour">${B.threads.map((t, i) => `<button class="${i ? '' : 'is-active'}" data-card="${p.id}" data-thread="${t}" style="--b:${B.base};--c:${THREADS[t].hex}" role="radio" aria-checked="${i === 0}" aria-label="${THREADS[t].name}" title="${THREADS[t].name}"><i></i></button>`).join('')}</div><small class="card__thread">${THREADS[t0].name}</small></div>
+    </article>`;
+  }
+  $('#grid').innerHTML = PRODUCTS.map(cardHTML).join('');
   $('#grid').addEventListener('click', e => {
-    const b = e.target.closest('[data-quick]'); if (!b) return;
-    add(b.dataset.quick, b.dataset.size, 1, b.dataset.quick === 'socks-3' ? 'White' : '');
+    const dot = e.target.closest('[data-card]');
+    if (dot) {
+      const card = dot.closest('.card'), p = byId(dot.dataset.card), t = dot.dataset.thread;
+      cardState[p.id] = t;
+      $$('.card__dots button', card).forEach(b => { const on = b === dot; b.classList.toggle('is-active', on); b.setAttribute('aria-checked', on); });
+      const im = sockImages(p.base, t);
+      const main = $('.card__main', card), alt = $('.card__alt', card);
+      main.src = im.flat; main.alt = `Written ${p.name}, ${THREADS[t].name} diamond`; alt.src = im.single || im.emb;
+      $('.card__thread', card).textContent = THREADS[t].name;
+      return;
+    }
+    const q = e.target.closest('[data-quick]'); if (!q) return;
+    const p = byId(q.dataset.quick);
+    if (p.base) {
+      const t = cardState[p.id];
+      add(p.id, q.dataset.size, 1, `${THREADS[t].name} diamond`, sockImages(p.base, t).flat);
+    } else add(p.id, q.dataset.size, 1, 'White');
   });
 
   /* ---------- checkout ---------- */
@@ -122,7 +150,7 @@ export function initShop({ lock, unlock } = {}) {
   }
   function summary() {
     $('#sumItems').innerHTML = cart.map(l => { const p = byId(l.id);
-      return `<li><img src="${p.img}" alt=""><span>${esc(p.name)}<small>${esc(label(l))} · Qty ${l.qty}</small></span><span>${money(p.price * l.qty)}</span></li>`; }).join('');
+      return `<li><img src="${esc(l.img || p.img)}" alt=""><span>${esc(p.name)}<small>${esc(label(l))} · Qty ${l.qty}</small></span><span>${money(p.price * l.qty)}</span></li>`; }).join('');
     $('#sumSub').textContent = money(subtotal());
     $('#sumShip').textContent = step >= 1 ? money(ship.price) : '—';
     $('#sumTotal').textContent = money(subtotal() + (step >= 1 ? ship.price : 0));
@@ -168,5 +196,5 @@ export function initShop({ lock, unlock } = {}) {
   $('#year').textContent = new Date().getFullYear();
 
   render();
-  return { add, open };
+  return { add, open, cardState };
 }

@@ -8,12 +8,13 @@ import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { satinNormal, gemMaterial, gemGeometry } from './materials.js';
 
 export async function createLogo3D(engine, { width = 4, inkColor = '#141416' } = {}) {
-  const text = (await (await fetch(new URL('../../logo.svg', import.meta.url))).text()).replace('currentColor', '#000000');
+  const text = (await (await fetch(new URL('../../logo-diamond.svg', import.meta.url))).text()).replace('currentColor', '#000000');
   const data = new SVGLoader().parse(text);
   const group = new THREE.Group();
   let ink = null, diamondBox = null;
   const vb = data.xml.getAttribute('viewBox').split(/\s+/).map(Number);
   const s = width / vb[2];
+  const k = vb[2] / 168;          // extrusion settings were tuned for a 168-unit-wide drawing
 
   for (const path of data.paths) {
     const isDia = (path.userData.node.getAttribute('class') || '') === 'dia';
@@ -24,13 +25,13 @@ export async function createLogo3D(engine, { width = 4, inkColor = '#141416' } =
       continue;
     }
     const geo = new THREE.ExtrudeGeometry(shapes, {
-      depth: 3.2, bevelEnabled: true, bevelThickness: 1.5, bevelSize: 0.55, bevelOffset: -0.1, bevelSegments: 5, curveSegments: 6
+      depth: 3.0 * k, bevelEnabled: true, bevelThickness: 1.5 * k, bevelSize: 0.6 * k, bevelOffset: -0.1 * k, bevelSegments: 5, curveSegments: 7
     });
     ink = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({
       color: inkColor, roughness: 0.42, metalness: 0.0,
       sheen: 1.0, sheenColor: new THREE.Color('#6d7080'), sheenRoughness: 0.35,
       clearcoat: 0.25, clearcoatRoughness: 0.5,
-      normalMap: satinNormal(0.11), normalScale: new THREE.Vector2(0.55, 0.55)
+      normalMap: satinNormal(0.11 / k), normalScale: new THREE.Vector2(0.55, 0.55)
     }));
     group.add(ink);
   }
@@ -48,7 +49,7 @@ export async function createLogo3D(engine, { width = 4, inkColor = '#141416' } =
     const c = diamondBox.getCenter(new THREE.Vector2());
     const size = (diamondBox.max.x - diamondBox.min.x) * s;
     gem.position.set(c.x * s - centre.x, -c.y * s - centre.y, 0.12);
-    gem.userData.baseScale = size * 0.62;
+    gem.userData.baseScale = size * 0.66;
     gem.scale.setScalar(gem.userData.baseScale);
   }
   outer.add(gem);

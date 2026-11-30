@@ -8,6 +8,7 @@ import { createLogo3D } from './logo3d.js';
 import { createSock } from './sock.js';
 import { gemMaterial, gemGeometry } from './materials.js';
 import { damp, isSmall, reduceMotion } from './engine.js';
+import { THREADS, THREAD_ORDER } from '../data.js';
 
 export async function createHero(engine, el) {
   const scene = new THREE.Scene();
@@ -27,15 +28,15 @@ export async function createHero(engine, el) {
   // floating socks (shared geometry/material), arranged in depth around the logo
   // p = desktop position, m = phone position (narrow screens get their own composition)
   const sockSpots = [
-    { p: [-4.0, 1.5, -1.6], m: [-1.2, 2.25, -1.4], r: [0.3, 0.6, -0.5], s: 0.78, d: 0.8, k: 'white' },
-    { p: [4.15, -0.35, -0.8], m: [1.35, -0.75, -1.0], r: [-0.2, -0.9, 0.45], s: 0.82, d: 1.0, k: 'white' },
-    { p: [-4.35, -0.35, 0.4], m: [-1.5, -0.55, -2.6], r: [0.5, 1.4, 0.9], s: 0.58, d: 1.3, k: 'cobalt' },
-    { p: [3.0, 2.2, -3.2], m: [1.5, 2.0, -3.4], r: [0.2, -0.4, -1.1], s: 0.7, d: 0.5, k: 'white' },
-    { p: [2.6, -2.35, -3.8], m: [0.3, 3.6, -6.0], r: [1.2, 0.3, 0.2], s: 0.62, d: 0.4, k: 'black' }
+    { p: [-4.0, 1.5, -1.6], m: [-1.2, 2.25, -1.4], r: [0.3, 0.6, -0.5], s: 0.78, d: 0.8, b: 'white', t: 'royal-blue' },
+    { p: [4.15, -0.35, -0.8], m: [1.35, -0.75, -1.0], r: [-0.2, -0.9, 0.45], s: 0.82, d: 1.0, b: 'black', t: 'gun-metallic' },
+    { p: [-4.35, -0.35, 0.4], m: [-1.5, -0.55, -2.6], r: [0.5, 1.4, 0.9], s: 0.58, d: 1.3, b: 'white', t: 'emerald' },
+    { p: [3.0, 2.2, -3.2], m: [1.5, 2.0, -3.4], r: [0.2, -0.4, -1.1], s: 0.7, d: 0.5, b: 'white', t: 'red' },
+    { p: [-1.9, 2.75, -4.6], m: [0.3, 3.6, -6.0], r: [1.2, 0.3, 0.2], s: 0.62, d: 0.4, b: 'black', t: 'classic-white' }
   ];
   const socks = [];
   for (const spot of sockSpots) {
-    const sk = await createSock(spot.k, isSmall() ? 0.6 : 0.8);
+    const sk = await createSock(spot.b, spot.t, isSmall() ? 0.6 : 0.8);
     sk.position.fromArray(spot.p);
     sk.rotation.set(...spot.r);
     sk.scale.setScalar(spot.s);
@@ -45,15 +46,17 @@ export async function createHero(engine, el) {
   }
   // little gems
   const gemGeo = gemGeometry();
-  const gemMat = gemMaterial(engine.envCube, { tint: '#3352ff' });
   const gems = [];
+  const gemMats = [];
   const gemSpots = [[-1.6, 2.2, -0.5, 0.14], [1.9, -2.1, 0.6, 0.12], [4.6, 1.2, -2, 0.18], [-4.8, -0.6, -2.5, 0.16], [-0.9, -1.7, 1.9, 0.1], [1.2, 2.6, -1.8, 0.11], [5.2, -2.6, -3.4, 0.2]];
-  for (const [x, y, z, s] of gemSpots) {
-    const g = new THREE.Mesh(gemGeo, gemMat);
+  gemSpots.forEach(([x, y, z, s], i) => {
+    const mat = gemMaterial(engine.envCube, { tint: THREADS[THREAD_ORDER[i % THREAD_ORDER.length]].hex });
+    gemMats.push(mat);
+    const g = new THREE.Mesh(gemGeo, mat);
     g.position.set(x, y, z); g.scale.setScalar(s);
     g.userData = { base: new THREE.Vector3(x, y, z), phase: Math.random() * 6, spin: 0.4 + Math.random() * 0.8 };
     world.add(g); gems.push(g);
-  }
+  });
 
   const state = { intro: 0, scroll: 0, tiltX: 0, tiltY: 0, logoSpin: 0 };
 
@@ -66,7 +69,7 @@ export async function createHero(engine, el) {
     socks.forEach(sk => {
       const sp = sk.userData.spot, p = small ? sp.m : sp.p;
       sk.userData.home = new THREE.Vector3(p[0] * (small ? 1 : spread), p[1], p[2]);
-      sk.scale.setScalar(sp.k === 'black' && small ? 0.0001 : sp.s * (small ? 0.72 : 1));
+      sk.scale.setScalar(sp.t === 'classic-white' && small ? 0.0001 : sp.s * (small ? 0.72 : 1));
     });
     gems.forEach(g => g.userData.home = g.userData.base.clone().multiply(new THREE.Vector3(spread, small ? 1.15 : 1, 1)));
   }
@@ -110,7 +113,7 @@ export async function createHero(engine, el) {
         g.position.set(u.home.x + p.nx * -0.5, u.home.y + Math.sin(t + u.phase) * 0.15 + (1 - intro) * 4, u.home.z + sc * 4);
         g.rotation.set(t * u.spin * 0.6, t * u.spin, 0);
       });
-      gemMat.uniforms.uTime.value = t;
+      gemMats.forEach(m => { m.uniforms.uTime.value = t; });
     }
   };
   engine.add(view);

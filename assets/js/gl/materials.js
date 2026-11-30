@@ -17,11 +17,16 @@ export function gemMaterial(envCube, opts = {}) {
       uGlow: { value: opts.glow || 1.0 }
     },
     vertexShader: /* glsl */`
-      varying vec3 vN; varying vec3 vW;
+      uniform vec3 uTint;
+      varying vec3 vN; varying vec3 vW; varying vec3 vTint;
       void main(){
         mat4 m = modelMatrix;
+        vTint = uTint;
         #ifdef USE_INSTANCING
           m = modelMatrix * instanceMatrix;
+        #endif
+        #ifdef USE_INSTANCING_COLOR
+          vTint = instanceColor;
         #endif
         vec4 w = m * vec4(position, 1.0);
         vW = w.xyz;
@@ -29,8 +34,8 @@ export function gemMaterial(envCube, opts = {}) {
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */`
-      uniform samplerCube envMap; uniform vec3 uTint; uniform float uIor; uniform float uSpread; uniform float uTime; uniform float uGlow;
-      varying vec3 vN; varying vec3 vW;
+      uniform samplerCube envMap; uniform float uIor; uniform float uSpread; uniform float uTime; uniform float uGlow;
+      varying vec3 vN; varying vec3 vW; varying vec3 vTint;
       vec3 env(vec3 d){ return textureCube(envMap, d).rgb; }
       void main(){
         vec3 N = normalize(vN);
@@ -49,7 +54,9 @@ export function gemMaterial(envCube, opts = {}) {
         col.g = env(reflect(tG, back)).g;
         col.b = env(reflect(tB, back)).b;
         float fres = pow(1.0 - clamp(dot(-I, N), 0.0, 1.0), 2.5);
-        vec3 body = col * uTint * 2.2 * uGlow + uTint * 0.06;
+        // light tints (white, metallic) read as clear stone; dark tints stay rich
+        float lum = dot(vTint, vec3(0.299, 0.587, 0.114));
+        vec3 body = col * vTint * mix(2.2, 1.15, smoothstep(0.35, 0.8, lum)) * uGlow + vTint * 0.06;
         vec3 c = mix(body, refl * 1.1, clamp(0.08 + fres * 0.85, 0.0, 1.0));
         // sparkle: tight highlights that wander with time
         vec3 L1 = normalize(vec3(0.5 + 0.3 * sin(uTime * 0.7), 0.9, 0.45));
@@ -173,12 +180,14 @@ export function satinNormal(repeat = 0.12) {
   return tex(heightToNormal(c, 2.2), repeat, repeat);
 }
 
-/** Load the brand logo SVG as an <img> with chosen ink + diamond colours. */
+/** Load the brand logo (script + diamond) as an <img> with chosen ink + diamond colours. */
+let logoSrc = null;
 export async function logoImage(ink = '#111111', dia = '#1f3fd1') {
-  const res = await fetch(new URL('../../logo.svg', import.meta.url));
-  let svg = await res.text();
-  svg = svg.replace('fill="currentColor"', `fill="${ink}"`).replace('fill="#1f3fd1"', `fill="${dia}"`);
-  svg = svg.replace('<svg ', '<svg width="1680" height="721" ');
+  if (!logoSrc) logoSrc = await (await fetch(new URL('../../logo-diamond.svg', import.meta.url))).text();
+  let svg = logoSrc.replace('fill="currentColor"', `fill="${ink}"`).replace('fill="#1f3fd1"', `fill="${dia}"`);
+  const vb = (svg.match(/viewBox="([^"]+)"/) || [])[1].split(/\s+/).map(Number);
+  const w = 1800, h = Math.round(w * vb[3] / vb[2]);
+  svg = svg.replace('<svg ', `<svg width="${w}" height="${h}" `);
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   const img = new Image();
   img.src = url;

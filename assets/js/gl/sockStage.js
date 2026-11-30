@@ -17,7 +17,7 @@ export async function createSockStage(engine, el, hotspotEls) {
   const fill = new THREE.DirectionalLight(0xdfe4ff, 0.45); fill.position.set(-5, 1, 2); scene.add(fill);
   const rim = new THREE.DirectionalLight(0xffffff, 1.1); rim.position.set(-2, 4, -6); scene.add(rim);
 
-  const sock = await createSock('white', isSmall() ? 0.75 : 1);
+  const sock = await createSock('white', 'royal-blue', isSmall() ? 0.75 : 1);
   const spin = new THREE.Group();       // user / colourway spin
   const pose = new THREE.Group();       // scroll choreography
   spin.add(sock); pose.add(spin); scene.add(pose);
@@ -73,11 +73,11 @@ export async function createSockStage(engine, el, hotspotEls) {
   const release = () => { state.dragging = false; };
   el.addEventListener('pointerup', release); el.addEventListener('pointercancel', release);
 
-  async function setColour(k) {
-    if (k === sock.userData.key) return;
+  function setColour(base, thread) {
+    if (base === sock.userData.base && thread === sock.userData.thread) return;
     state.colourTarget += Math.PI * 2;
     state.swapAt = state.colourTarget - Math.PI;
-    state.pendingColour = k;
+    state.pendingColour = [base, thread];
   }
 
   const view = {
@@ -92,7 +92,7 @@ export async function createSockStage(engine, el, hotspotEls) {
       // colour change spin
       state.colourSpin = damp(state.colourSpin, state.colourTarget, 4.5, dt);
       if (state.pendingColour && state.colourSpin >= state.swapAt) {
-        const k2 = state.pendingColour; state.pendingColour = null; sock.userData.setColorway(k2);
+        const [b2, t2] = state.pendingColour; state.pendingColour = null; sock.userData.setColorway(b2, t2);
       }
       pose.rotation.set(lerp(a.rx, b.rx, k), lerp(a.ry, b.ry, k), 0);
       spin.rotation.y = state.dragOffset + idle + state.colourSpin;

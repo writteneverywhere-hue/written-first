@@ -4,16 +4,13 @@
    with a varying, elliptical cross-section, a heel cup, real
    geometric ribbing on the leg, knit normal map, fabric sheen,
    and the Written logo embroidered (raised) on the outer leg.
+   Colour = sock base (white / black) + diamond thread colour,
+   matching the client's range.
    ========================================================= */
 import * as THREE from 'three';
 import { knitNormal, canvas, logoImage } from './materials.js';
 import { smoothstep } from './engine.js';
-
-export const COLORWAYS = {
-  white:  { label: 'White',  base: '#f2f2ef', ink: '#121214', dia: '#121214', sheen: '#ffffff', concept: false },
-  black:  { label: 'Black',  base: '#1c1c1f', ink: '#f2f2ef', dia: '#f2f2ef', sheen: '#6b6b74', concept: true },
-  cobalt: { label: 'Cobalt', base: '#2343db', ink: '#ffffff', dia: '#ffffff', sheen: '#8fa2ff', concept: true }
-};
+import { SOCK_BASES, THREADS } from '../data.js';
 
 const bump = (x, c, w) => Math.exp(-((x - c) * (x - c)) / (2 * w * w));
 
@@ -94,72 +91,105 @@ export function sockGeometry(detail = 1) {
 const texCache = new Map();
 let knit = null;
 
-/** Colour + embroidery bump textures for one colourway. */
-async function sockTextures(key) {
-  if (texCache.has(key)) return texCache.get(key);
-  const cw = COLORWAYS[key];
+/** Colour + embroidery/zone bump textures for one base + thread combination. */
+async function sockTextures(baseKey, threadKey) {
+  const key = baseKey + '/' + threadKey;
+  if (texCache.has(key)) { const t = texCache.get(key); texCache.delete(key); texCache.set(key, t); return t; }
+  const B = SOCK_BASES[baseKey], T = THREADS[threadKey];
   const geo = sockGeometry();
   const W = 1024, H = 2048;
   const col = canvas(W, H), g = col.getContext('2d');
-  g.fillStyle = cw.base; g.fillRect(0, 0, W, H);
-  // faint tonal shading on heel and toe like real knit reinforcement
-  const v2y = v => (1 - v) * H;
-  const tone = (v0, v1, alpha) => { const grd = g.createLinearGradient(0, v2y(v0), 0, v2y(v1)); grd.addColorStop(0, 'rgba(0,0,0,0)'); grd.addColorStop(0.5, `rgba(0,0,0,${alpha})`); grd.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = grd; g.fillRect(0, Math.min(v2y(v0), v2y(v1)), W, Math.abs(v2y(v1) - v2y(v0))); };
-  tone(0.56, 0.42, 0.045); tone(0.16, 0.0, 0.05);
-  const img = await logoImage(cw.ink, cw.dia);
-  // logo: horizontal across the leg, ~1/6 down from the cuff
-  const lw = 300, lh = lw * (img.height / img.width);
-  const cx = geo.logoU * W, cy = (0.13) * H;
-  const bumpC = canvas(W / 2, H / 2), bg = bumpC.getContext('2d');
+  const bc = canvas(W / 2, H / 2), bg = bc.getContext('2d');
+  g.fillStyle = B.base; g.fillRect(0, 0, W, H);
   bg.fillStyle = '#000'; bg.fillRect(0, 0, W / 2, H / 2);
+  const dark = baseKey === 'black';
+  const shade = (a) => dark ? `rgba(255,255,255,${a * 0.6})` : `rgba(0,0,0,${a})`;
+  const y = s => s * H;                                   // s (0 = cuff, 1 = toe) → canvas y
+  // reinforced zones: heel cup (back of the corner) and toe cap get a faint terry tone + texture
+  const zone = (u0, u1, s0, s1, a) => {
+    const grd = g.createLinearGradient(0, y(s0), 0, y(s1));
+    grd.addColorStop(0, shade(0)); grd.addColorStop(0.2, shade(a)); grd.addColorStop(0.8, shade(a)); grd.addColorStop(1, shade(0));
+    g.fillStyle = grd; g.fillRect(u0 * W, y(s0), (u1 - u0) * W, y(s1) - y(s0));
+  };
+  zone(0.32, 0.68, 0.49, 0.63, 0.045);                     // heel (back = u 0.5)
+  zone(0, 1, 0.88, 1.0, 0.05);                             // toe
+  zone(0.36, 0.64, 0.62, 0.88, 0.03);                      // sole
+  // terry speckle in those zones (bump only)
+  bg.fillStyle = 'rgba(255,255,255,.55)';
+  const speck = (u0, u1, s0, s1, n) => { for (let i = 0; i < n; i++) { const u = u0 + Math.random() * (u1 - u0), v = s0 + Math.random() * (s1 - s0); bg.fillRect(u * W / 2, v * H / 2, 1.4, 1.4); } };
+  speck(0.33, 0.67, 0.5, 0.62, 2600); speck(0, 1, 0.89, 1, 4200); speck(0.37, 0.63, 0.63, 0.88, 3000);
+  // instep mesh panel on top of the foot (u ≈ 0 / 1): rows of tiny holes
+  const mesh = (u0, u1) => {
+    for (let v = 0.64; v < 0.86; v += 0.0042) for (let u = u0; u < u1; u += 0.0085) {
+      const uu = u + ((Math.round(v / 0.0042) % 2) ? 0.004 : 0);
+      g.fillStyle = shade(0.16); g.beginPath(); g.arc(uu * W, y(v), 1.6, 0, Math.PI * 2); g.fill();
+      bg.fillStyle = '#fff'; bg.fillRect(uu * W / 2 - 0.8, v * H / 2 - 0.8, 1.6, 1.6);
+    }
+  };
+  mesh(0, 0.13); mesh(0.87, 1);
+  // ankle transition + toe linking seam
+  g.fillStyle = shade(0.07); g.fillRect(0, y(0.455), W, 3);
+  g.fillStyle = shade(0.12); g.fillRect(0.3 * W, y(0.895), 0.4 * W, 2);
+  // the embroidered signature + diamond, ~1/7 down from the cuff on the outer side
+  const img = await logoImage(B.ink, T.hex);
+  const lw = 320, lh = lw * (img.height / img.width);
+  const cx = geo.logoU * W, cy = 0.14 * H;
   const draw = (ctx, scale, white) => {
     ctx.save(); ctx.translate(cx * scale, cy * scale);
     if (geo.mirror) ctx.scale(-1, 1);
-    if (white) ctx.filter = 'brightness(0) invert(1) blur(1.2px)';
+    if (white) ctx.filter = 'brightness(0) invert(1) blur(1px)';
     ctx.drawImage(img, -lw * scale / 2, -lh * scale / 2, lw * scale, lh * scale);
     ctx.restore();
   };
   draw(g, 1, false);
   draw(bg, 0.5, true);
   const map = new THREE.CanvasTexture(col); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
-  const bumpMap = new THREE.CanvasTexture(bumpC);
+  const bumpMap = new THREE.CanvasTexture(bc);
   const out = { map, bumpMap };
   texCache.set(key, out);
+  while (texCache.size > 6) {                               // keep GPU memory in check
+    const [k, t] = texCache.entries().next().value; texCache.delete(k); t.map.dispose(); t.bumpMap.dispose();
+  }
   return out;
 }
 
-export async function sockMaterial(key) {
-  const cw = COLORWAYS[key];
-  const { map, bumpMap } = await sockTextures(key);
+export async function sockMaterial(baseKey, threadKey) {
+  const B = SOCK_BASES[baseKey];
+  const { map, bumpMap } = await sockTextures(baseKey, threadKey);
   if (!knit) knit = knitNormal(14, 30);
   return new THREE.MeshPhysicalMaterial({
     color: 0xffffff, map, bumpMap, bumpScale: 3.0,
     normalMap: knit, normalScale: new THREE.Vector2(0.55, 0.55),
     roughness: 0.93, metalness: 0,
-    sheen: 1.0, sheenRoughness: 0.5, sheenColor: new THREE.Color(cw.sheen),
+    sheen: 1.0, sheenRoughness: 0.5, sheenColor: new THREE.Color(B.sheen),
     envMapIntensity: 1.0
   });
 }
 
 /** A full sock: outer knit, darker inside, and a turned cuff hem. */
-export async function createSock(key = 'white', detail = 1) {
+export async function createSock(base = 'white', thread = 'royal-blue', detail = 1) {
   const geo = sockGeometry(detail);
   const group = new THREE.Group();
-  const outer = new THREE.Mesh(geo.geometry, await sockMaterial(key));
-  const innerMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(COLORWAYS[key].base).multiplyScalar(0.55), roughness: 1, side: THREE.BackSide });
+  const outer = new THREE.Mesh(geo.geometry, await sockMaterial(base, thread));
+  const innerMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(SOCK_BASES[base].base).multiplyScalar(0.55), roughness: 1, side: THREE.BackSide });
   const inner = new THREE.Mesh(geo.geometry, innerMat);
   const hem = new THREE.Mesh(new THREE.TorusGeometry(geo.topRadius, 0.02, 12, 96), outer.material);
   hem.position.copy(geo.topPoint);
   hem.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), geo.topTangent);
   group.add(outer, inner, hem);
-  // centre the sock on its bounding box so it spins nicely
   const box = new THREE.Box3().setFromObject(outer);
   const c = box.getCenter(new THREE.Vector3());
   for (const m of group.children) m.position.sub(c);
-  group.userData = { outer, inner, hem, key, setColorway: async (k) => {
-    outer.material = await sockMaterial(k); hem.material = outer.material;
-    innerMat.color.set(COLORWAYS[k].base).multiplyScalar(0.55);
-    group.userData.key = k;
-  } };
+  group.userData = {
+    outer, inner, hem, base, thread, centre: c,
+    async setColorway(b, t) {
+      const mat = await sockMaterial(b, t);
+      const old = outer.material;
+      outer.material = mat; hem.material = mat;
+      old.dispose();
+      innerMat.color.set(SOCK_BASES[b].base).multiplyScalar(0.55);
+      group.userData.base = b; group.userData.thread = t;
+    }
+  };
   return group;
 }
