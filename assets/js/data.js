@@ -18,8 +18,9 @@ export const THREADS = {
 const THEMES = {
   blue:    { name: 'White + Royal Blue', accent: '#2a48ff', dark: '#1f3fd1', rgb: '42, 72, 255',  thread: 'royal-blue', gem: '#3352ff' },
   emerald: { name: 'White + Emerald',    accent: '#0b6b47', dark: '#07533a', rgb: '11, 107, 71',  thread: 'emerald',    gem: '#12916a' },
-  maroon:  { name: 'White + Maroon',     accent: '#7a1f33', dark: '#5d1626', rgb: '122, 31, 51',  thread: 'red',        gem: '#a3203d' },
-  green:   { name: 'White + Green',      accent: '#2f8f3f', dark: '#237130', rgb: '47, 143, 63',  thread: 'emerald',    gem: '#2fa34a' }
+  // thread = the sock's default diamond: a real product thread (black where none matches the accent)
+  maroon:  { name: 'White + Maroon',     accent: '#7a1f33', dark: '#5d1626', rgb: '122, 31, 51',  thread: 'black',      gem: '#861b33' },
+  green:   { name: 'White + Green',      accent: '#3a9a35', dark: '#2d7a29', rgb: '58, 154, 53',  thread: 'black',      gem: '#3fae3a' }
 };
 export const THEME_NAME = (() => { try { const t = new URLSearchParams(location.search).get('theme'); return THEMES[t] ? t : 'blue'; } catch (e) { return 'blue'; } })();
 export const THEME = THEMES[THEME_NAME];

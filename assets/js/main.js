@@ -159,7 +159,7 @@ async function build3D() {
 
 /* ================= sock configurator ================= */
 const sock = { base: 'white', thread: THEME.thread };
-window.WrittenThread?.setColour(THREADS[THEME.thread].hex);
+window.WrittenThread?.setColour(THEME.accent);   // the brand thread wears the theme accent
 function swatchHTML(base, t, active) {
   const light = ['classic-white'].includes(t) || base === 'white';
   return `<button class="swatch ${light ? 'swatch--light' : ''} ${active ? 'is-active' : ''}" data-thread="${t}" style="--c:${SOCK_BASES[base].base};--d:${THREADS[t].hex}" role="radio" aria-checked="${active}" aria-label="${THREADS[t].name}" title="${THREADS[t].name}"><span class="dia"></span></button>`;

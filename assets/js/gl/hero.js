@@ -9,6 +9,7 @@ import { createSock } from './sock.js';
 import { gemMaterial, gemGeometry } from './materials.js';
 import { damp, isSmall, reduceMotion } from './engine.js';
 import { THREADS, THREAD_ORDER, THEME } from '../data.js';
+const GEM_ORDER = [THEME.thread, ...THREAD_ORDER.filter(k => k !== THEME.thread)];   // the theme's thread leads
 
 export async function createHero(engine, el) {
   const scene = new THREE.Scene();
@@ -50,7 +51,7 @@ export async function createHero(engine, el) {
   const gemMats = [];
   const gemSpots = [[-1.6, 2.2, -0.5, 0.14], [1.9, -2.1, 0.6, 0.12], [4.6, 1.2, -2, 0.18], [-4.8, -0.6, -2.5, 0.16], [-0.9, -1.7, 1.9, 0.1], [1.2, 2.6, -1.8, 0.11], [5.2, -2.6, -3.4, 0.2]];
   gemSpots.forEach(([x, y, z, s], i) => {
-    const mat = gemMaterial(engine.envCube, { tint: THREADS[THREAD_ORDER[i % THREAD_ORDER.length]].hex });
+    const mat = gemMaterial(engine.envCube, { tint: THREADS[GEM_ORDER[i % GEM_ORDER.length]].hex });
     gemMats.push(mat);
     const g = new THREE.Mesh(gemGeo, mat);
     g.position.set(x, y, z); g.scale.setScalar(s);

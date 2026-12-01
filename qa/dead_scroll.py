@@ -28,7 +28,8 @@ async def measure(device, step_vh):
         page = await ctx.new_page()
         page.on('pageerror', lambda e: errors.append(str(e)))
         from qa_lib import BASE
-        await page.goto(BASE + '?fast&still', wait_until='load')
+        from qa_lib import EXTRA
+        await page.goto(BASE + '?fast&still' + ('&' + EXTRA if EXTRA else ''), wait_until='load')
         await page.wait_for_function('window.__ready === true', timeout=240000)
         await freeze_css(page)
         sels = await page.evaluate("""() => [...document.querySelectorAll('main section')]

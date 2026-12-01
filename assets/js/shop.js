@@ -3,7 +3,7 @@
    Prices, currency and delivery options are placeholders —
    edit them here.
    ========================================================= */
-import { SOCK_BASES, THREADS, sockImages } from './data.js';
+import { SOCK_BASES, THREADS, sockImages, THEME } from './data.js';
 
 export const CURRENCY = 'Rs';
 const LOCALE = 'en-US';
@@ -101,7 +101,7 @@ export function initShop({ lock, unlock } = {}) {
   /* ---------- product grid ---------- */
   const cardState = {};
   function cardHTML(p) {
-    const threads = threadsFor(p), t0 = threads[0], im = imagesFor(p, t0);
+    const threads = threadsFor(p).slice().sort((a, b) => (b === THEME.thread) - (a === THEME.thread)), t0 = threads[0], im = imagesFor(p, t0);
     const dotBase = SOCK_BASES[p.base].base;
     cardState[p.id] = t0;
     const quick = `<p>Quick add — 3 pairs, one size</p><div class="sizes"><button class="size size--wide" data-quick="${p.id}" data-size="${SOCK_SIZES[0]}">Add 3 pairs · ${SOCK_SIZES[0]}</button></div>`;

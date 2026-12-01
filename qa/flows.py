@@ -73,7 +73,9 @@ async def flows(device):
         C.add('configurator panel shows at the end of the sock story', await page.evaluate("document.querySelector('#sockBuy').classList.contains('is-on')"))
         threads = await page.evaluate("[...document.querySelectorAll('#sockThreads [data-thread]')].map(b => b.dataset.thread)")
         C.add('thread swatches present', len(threads) >= 3, ', '.join(threads))
-        for k in threads[1:3] + threads[:1]:
+        current = await page.evaluate('window.__written.scenes.sock.sock.userData.thread')
+        others = [t for t in threads if t != current]
+        for k in others[:2] + [current]:          # two new colours, then back to the default
             await page.click(f'#sockThreads [data-thread="{k}"]')
             await page.wait_for_timeout(600)
             st = await page.evaluate("""() => { const s = window.__written.scenes.sock;

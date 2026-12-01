@@ -10,6 +10,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageStat
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'qa', 'out')
 PORT = int(os.environ.get('QA_PORT', '8765'))
+EXTRA = os.environ.get('QA_QUERY', '')   # extra URL params for every page, e.g. QA_QUERY='theme=maroon&legs=0'
 BASE = f'http://127.0.0.1:{PORT}/'
 CHROME_ARGS = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
 DEVICES = {
@@ -63,7 +64,8 @@ async def open_site(browser, device='desktop', query='fast', errors=None, extra_
         page.on('pageerror', lambda e: errors.append(f'pageerror: {e}'))
         page.on('console', lambda m: m.type == 'error' and not any(x in m.text for x in IGNORED_CONSOLE)
                 and errors.append(f'console: {m.text}'))
-    await page.goto(BASE + ('?' + query if query else ''), wait_until='load')
+    q = '&'.join(x for x in (query, EXTRA) if x)
+    await page.goto(BASE + ('?' + q if q else ''), wait_until='load')
     await page.wait_for_function('window.__ready === true', timeout=240000)
     return ctx, page
 
