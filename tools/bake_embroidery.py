@@ -1,9 +1,18 @@
 """Bake the Written logo as machine embroidery.
 
-Outputs (in the padded layout the sock shader expects: 6% padding each side):
-  emb-n.webp : tangent-space normal map (RGB) of raised satin stitching
+Outputs (in the padded layout the sock shader expects: 6% padding each side), written to tools/emb/:
+  emb-n.webp : tangent-space normal map (RGB) of the raised stitching
   emb-m.webp : R = script coverage, G = diamond coverage, B = stitch time (0..1)
-  pen.json   : the needle path in logo viewBox units with normalised times,
+  emb-d.webp : RG = thread direction (doubled angle, tangent space: x = +u, y = up the leg),
+               B = thread brightness (dark between threads, a streak along each stitch's crown),
+               A = occlusion (needle holes, grooves, and the shadow the stitching casts on the knit)
+Copy emb-*.webp to assets/img/ and run tools/build_thread.py.
+The script is satin: columns of packed threads across each stroke, slanted, with rounded shoulders.
+The diamond follows the real embroidered product (and is bigger than the drawn logo's: DIA_K / DIA_DX /
+DIA_DY, mirrored by EMB_DIA in assets/js/gl/sock.js): a narrow satin border with a pinked edge around a
+recessed tatami fill of short, slightly bent stitches running steeply up to the right.
+  pen.json   : the needle path in logo viewBox units with normalised times (it traces the drawn
+               logo's diamond; the sock maps that part onto the embroidered one),
                plus preloader mask strokes (same order as the needle)
 """
 import json, math, re, subprocess, heapq
@@ -12,8 +21,10 @@ from PIL import Image
 from scipy import ndimage as ndi
 from skimage.morphology import skeletonize
 
-SVG = '/home/claude/written-first/assets/logo-diamond.svg'
-OUT = '/tmp/work/emb/'
+import pathlib
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SVG = str(ROOT / 'assets' / 'logo-diamond.svg')
+OUT = str(ROOT / 'tools' / 'emb') + '/'
 VB_W, VB_H = 951.6, 407.8
 W = 2560
 PAD = 0.06
@@ -34,14 +45,15 @@ cov_s = np.zeros((H, W), np.float32)
 y0, x0 = int(round(OY)), int(round(OX))
 cov_s[y0:y0 + raw.shape[0], x0:x0 + raw.shape[1]] = 1.0 - raw
 mask_s0 = cov_s > 0.5
-DIL = 6.5                                   # px of thread spread on each side
+DIL = 7.0                                   # px of thread spread on each side (real satin is bolder than the vector)
 d_out = ndi.distance_transform_edt(~mask_s0)
 cov_s = np.where(mask_s0, 1.0, np.clip(DIL + 0.5 - d_out, 0, 1)).astype(np.float32)
 mask_s = cov_s > 0.5
 
+DIA_K, DIA_DX, DIA_DY = 2.15, 27.0, -3.0      # keep in step with EMB_DIA in assets/js/gl/sock.js
 dia_v = np.array([[921.97, 184.06], [947.56, 209.66], [921.97, 235.25], [896.38, 209.66]]) * SC + [OX, OY]
 dc = dia_v.mean(axis=0)
-dia_v = dc + (dia_v - dc) * 1.38 + [9 * SC, -2 * SC]
+dia_v = dc + (dia_v - dc) * DIA_K + [DIA_DX * SC, DIA_DY * SC]   # the embroidered diamond is bigger than the vector one
 dc = dia_v.mean(axis=0)
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
 # diamond = |dx| + |dy| <= r (rotated square)
@@ -151,64 +163,110 @@ skel_img = np.zeros((H, W), bool)
 for p in sk_t: skel_img[p] = True
 _, (iy, ix) = ndi.distance_transform_edt(~skel_img, return_indices=True)
 
-# ---------- satin height for the script ----------
-PITCH = 13.0                      # px between threads along the stroke
-SLANT = math.tan(math.radians(26))
+# ---------- satin for the script: a raised column of tightly packed threads ----------
+# Heights are in texture pixels (2252 px ≈ the logo's width), so the normals come out of the gradient directly.
+PITCH = 11.0                      # px between threads along the stroke
+SLANT = math.tan(math.radians(28))
 sk_ty = np.zeros((H, W), np.float32); sk_tx = np.zeros((H, W), np.float32)
 sk_ar = np.zeros((H, W), np.float32); sk_bi = np.zeros((H, W), np.int32); sk_tm = np.zeros((H, W), np.float32)
 for p, t in sk_t.items():
     sk_ty[p] = t[0]; sk_tx[p] = t[1]; sk_ar[p] = sk_arc[p]; sk_bi[p] = sk_bid[p]; sk_tm[p] = first_t.get(p, 0.0)
 ty, tx, arc, bid, tim = sk_ty[iy, ix], sk_tx[iy, ix], sk_ar[iy, ix], sk_bi[iy, ix], sk_tm[iy, ix]
-# local frame: along = t, across = n (perp)
 dy = yy - iy.astype(np.float32); dx = xx - ix.astype(np.float32)
-across = dx * (-ty) + dy * tx            # signed distance from the skeleton (2D cross)
+across = dx * (-ty) + dy * tx            # signed distance from the skeleton
 halfw = np.maximum(dt_in[iy, ix], 1.0).astype(np.float32)
-phase = (arc + across * SLANT) / PITCH
+along_off = dx * tx + dy * ty                                          # (keeps the phase continuous inside each skeleton cell)
+phase = (arc + along_off + across * SLANT) / PITCH
 thread_id = np.floor(phase)
 f = phase - thread_id
 h_rand = (np.sin(thread_id * 12.9898 + bid * 78.233) * 43758.5453) % 1.0
-dn = np.clip(np.abs(across) / (halfw * (1.0 + 0.06 * (h_rand - 0.5))), 0, 1.2)
-dome = np.sqrt(np.clip(1 - dn ** 2.2, 0, 1))
-thr = np.sqrt(np.clip(1 - (2 * f - 1) ** 2, 0, 1))                     # round thread cross-section
-fil = 0.5 + 0.5 * np.sin(f * 2 * math.pi * 3.0 + h_rand * 6.28)       # filaments inside each thread
-h_s = dome * (0.76 + 0.24 * thr) * (0.97 + 0.06 * h_rand)
-h_s *= np.clip(cov_s * 1.4, 0, 1)
+# the column's profile comes from the distance to its edge (continuous where strokes meet):
+# rounded shoulders R0 wide, then a gently domed crown
+dist_e = ndi.distance_transform_edt(mask_s).astype(np.float32) - 0.5 + np.clip(cov_s, 0, 1) * 0.5
+R0 = 12.0
+dome = np.sqrt(np.clip(1 - (1 - np.clip(dist_e / R0, 0, 1)) ** 2, 0, 1))
+crown = np.clip(ndi.gaussian_filter(dist_e, 4.0) / 34.0, 0, 1)
+thr = np.power(np.clip(1 - (2 * f - 1) ** 2, 0, 1), 0.3)               # flat-topped threads, narrow grooves between
+cs = np.clip(cov_s * 1.4, 0, 1)
+H_S = 15.0                                                            # px: the column's crown
+h_s = (H_S * dome * (0.86 + 0.14 * crown) - 1.6 * (1 - thr) * dome) * cs
+# thread direction in image space (x right, y down): across the stroke, slanted back along it
+dir_sx = -ty - SLANT * tx; dir_sy = tx - SLANT * ty
+bright_s = np.clip(0.6 + 0.2 * thr + 0.12 * (h_rand - 0.5) - 0.12 * (1 - dome), 0, 1)
 
-# ---------- the diamond: satin border + tatami fill ----------
+# ---------- the diamond: a smooth satin border with a pinked edge around a textured tatami fill ----------
+S2 = math.sqrt(2)
 ux, uy = xx + 0.5 - dc[0], yy + 0.5 - dc[1]
-d_edge = (r_dia - l1) / math.sqrt(2)                      # perpendicular distance to the nearest edge
-BW = r_dia / math.sqrt(2) * 0.26                         # border column width
-# nearest edge: quadrant decides the edge direction; stitches run perpendicular to it
-sx, sy = np.sign(ux), np.sign(uy)
-edge_dir_x, edge_dir_y = -sy / math.sqrt(2), sx / math.sqrt(2)   # along the edge
+sx, sy = np.where(ux >= 0, 1.0, -1.0), np.where(uy >= 0, 1.0, -1.0)
+edge_dir_x, edge_dir_y = -sy / S2, sx / S2                 # along the nearest edge
 along_edge = ux * edge_dir_x + uy * edge_dir_y
-ph_b = along_edge / (PITCH * 0.42)
-fb = ph_b - np.floor(ph_b)
-id_b = np.floor(ph_b) + (sx * 3 + sy * 7)
-rb = (np.sin(id_b * 12.9898) * 43758.5453) % 1.0
-dnb = np.clip(np.abs(d_edge - BW / 2) / (BW / 2 * (1 + 0.08 * (rb - 0.5))), 0, 1.2)
-border = (d_edge < BW * (1 + 0.04 * rb)).astype(np.float32)
-h_border = np.sqrt(np.clip(1 - dnb ** 2.2, 0, 1)) * (0.72 + 0.24 * np.sqrt(np.clip(1 - (2 * fb - 1) ** 2, 0, 1)) + 0.04 * rb)
-# fill: rows of thread at -24 degrees, long stitches with staggered needle points
-ang = math.radians(-24)
-fx, fy = math.cos(ang), math.sin(ang)
-along_f = ux * fx + uy * fy; across_f = -ux * fy + uy * fx
-row = across_f / (PITCH * 0.46); rid = np.floor(row); fr = row - rid
-seg = (along_f / (PITCH * 3.2) + (rid % 3) / 3.0)
-fs = seg - np.floor(seg)
-needle = np.exp(-((fs - 0.5) ** 2) / 0.0012)             # small dips where the needle went in
-h_fill = 0.62 * (0.8 + 0.2 * np.sqrt(np.clip(1 - (2 * fr - 1) ** 2, 0, 1))) - 0.08 * needle
-h_d = np.where(border > 0.5, h_border, np.maximum(h_fill, 0)) * np.clip(cov_d * 1.4, 0, 1)
+EDGE = r_dia * S2                                         # edge length
+d_str = (r_dia - l1) / S2                                 # inward distance to the straight outer edge
+# border: stitches run across the column, PB apart; every other one reaches a little further out (pinked edge)
+PB = 3.9
+ph_b = along_edge / PB; id_b = np.floor(ph_b); fb = ph_b - id_b
+eid = (sx > 0) * 1.0 + (sy > 0) * 2.0
+rb = (np.sin((id_b * 3.17 + eid * 17.3) * 12.9898) * 43758.5453) % 1.0
+ZZ = 2.1
+tooth = ZZ * np.abs(((along_edge / (2 * PB)) % 1.0) * 2 - 1)
+d_edge = d_str + tooth - 0.5 * ZZ                         # inward distance to the pinked edge
+cov_d = np.clip(d_edge + 0.5, 0, 1).astype(np.float32)
+mask_d = cov_d > 0.5
+BW = 0.068 * EDGE                                         # border column width
+ab = np.clip(d_edge / np.maximum(BW + tooth - 0.5 * ZZ, 1.0), 0, 1)   # 0 at the outer edge → 1 at the inner edge
+# the column rises steeply off the knit at the pinked edge and comes down onto the fill on its inner side
+prof_b = np.where(ab < 0.5, np.sqrt(np.clip(1 - (1 - 2 * ab) ** 6, 0, 1)), 0.7 + 0.3 * np.sqrt(np.clip(1 - (2 * ab - 1) ** 6, 0, 1)))
+thr_b = np.power(np.clip(1 - (2 * fb - 1) ** 2, 0, 1), 0.4)
+H_B, H_F = 12.0, 9.0                                      # px: border crown, fill crown (the fill sits lower)
+h_border = H_B * prof_b * (0.9 + 0.1 * thr_b) * (0.97 + 0.06 * rb)
+# fill: rows of short stitches running steeply (rising to the right), staggered, each a few degrees off
+ANG = math.radians(-64)                                   # image y points down
+fx, fy = math.cos(ANG), math.sin(ANG)
+# real rows are never ruler-straight: bend them a little with a smooth random warp
+wn = rng.standard_normal((2, H // 16 + 2, W // 16 + 2)).astype(np.float32)
+wu = ndi.zoom(ndi.gaussian_filter(wn[0], 1.2), 16, order=3)[:H, :W]
+wv = ndi.zoom(ndi.gaussian_filter(wn[1], 1.2), 16, order=3)[:H, :W]
+wu *= 3.2 / (wu.std() + 1e-6); wv *= 3.2 / (wv.std() + 1e-6)
+along_f = (ux + wu) * fx + (uy + wv) * fy; across_f = -(ux + wu) * fy + (uy + wv) * fx
+RS = 9.0                                                  # one row of stitching (one thread wide)
+row = across_f / RS; rid = np.floor(row).astype(np.int32); fr = (row - rid).astype(np.float32)
+SL = 40.0                                                 # mean stitch length
+fs = np.zeros((H, W), np.float32); sidx = np.zeros((H, W), np.int32)
+box = (np.abs(ux) < r_dia + 6) & (np.abs(uy) < r_dia + 6)
+for k in np.unique(rid[box]):
+    m_ = box & (rid == k)
+    rk = np.random.default_rng(1009 + int(k) * 7919 % 100003)
+    off = rk.random() * SL
+    lens = SL * (0.65 + 0.7 * rk.random(64))
+    pos = -2.0 * r_dia - off + np.concatenate([[0.0], np.cumsum(lens)])
+    a = along_f[m_]
+    j = np.clip(np.searchsorted(pos, a, side='right') - 1, 0, len(pos) - 2)
+    fs[m_] = (a - pos[j]) / (pos[j + 1] - pos[j]); sidx[m_] = j
+def h2(a, b, sd): return (np.sin(a * 12.9898 + b * 78.233 + sd) * 43758.5453) % 1.0
+rs1, rs2, rs3 = h2(rid, sidx, 0.0), h2(rid, sidx, 1.7), h2(rid, sidx, 4.1)
+pa = np.power(np.clip(np.sin(np.pi * fs), 0, 1), 0.6)     # each stitch arches between its two needle holes
+pc = np.sqrt(np.clip(1 - (2 * fr - 1) ** 2, 0, 1))         # round thread across the row
+gro = np.exp(-((d_str - BW) ** 2) / (2 * 2.2 ** 2))       # the border's inner edge pulls the fill down
+rrow = (np.sin(rid * 91.7) * 43758.5453) % 1.0
+puff = 1 - np.clip(l1 / r_dia, 0, 1) ** 2                 # the underlay puffs the middle of the fill up a little
+h_fill = (H_F * (0.68 + 0.32 * pc) * (0.55 + 0.45 * pa) * (0.9 + 0.2 * rs1) + 3.5 * puff) * (1 - 0.6 * gro)
+in_b = d_str < BW
+h_d = np.where(in_b, np.maximum(h_border, h_fill * (d_str > BW - 1.5)), h_fill) * np.clip(cov_d * 1.4, 0, 1)
+jit = (rs2 - 0.5) * 0.24
+dir_dx = np.where(in_b, sx / S2, np.cos(ANG + jit)); dir_dy = np.where(in_b, sy / S2, np.sin(ANG + jit))
+# deep colour between the threads, a bright streak along the crown of each stitch (the light catching it)
+b_fill = 0.16 + 0.62 * pc ** 3 * pa ** 1.5 * (0.55 + 0.6 * rs3) + 0.08 * (rrow - 0.5) - 0.12 * gro
+b_border = 0.36 + 0.28 * thr_b ** 2 * prof_b + 0.08 * (rb - 0.5)
+bright_d = np.clip(np.where(in_b & (h_border >= h_fill), b_border, b_fill), 0, 1)
 
 # ---------- combine, normals ----------
-height = np.maximum(h_s, h_d)
-height = ndi.gaussian_filter(height, 0.6)
-HPX = 0.011 * LW                                       # embroidery height ≈ 1.1% of the logo width
-gy, gx = np.gradient(height * HPX)
+height_px = ndi.gaussian_filter(np.maximum(h_s, h_d), 0.6)
+gy, gx = np.gradient(height_px)
 n = np.dstack([-gx, gy, np.ones_like(gx)])              # image x right, y up
 n /= np.linalg.norm(n, axis=2, keepdims=True)
 nimg = ((n * 0.5 + 0.5) * 255).round().astype(np.uint8)
 Image.fromarray(nimg, 'RGB').save(OUT + 'emb-n.webp', quality=92, method=6)
+height = height_px / H_S                                 # (previews)
 
 # stitch time: script by needle order, diamond swept left → right at the end
 t_s = np.where(cov_s > 0.02, tim / T_TOTAL, 0)
@@ -222,6 +280,29 @@ B = np.clip(B, 0, 1)
 m = np.dstack([cov_s, cov_d, B])
 mimg = (np.clip(m, 0, 1) * 255).round().astype(np.uint8)
 Image.fromarray(mimg, 'RGB').save(OUT + 'emb-m.webp', lossless=True, method=6)
+
+# ---------- thread direction, brightness, occlusion ----------
+is_d = cov_d > cov_s
+ddx = np.where(is_d, dir_dx, dir_sx); ddy = np.where(is_d, dir_dy, dir_sy)
+# image (x right, y down) → tangent space (x = +u = image left, y = up the leg = image up)
+tu, tv = -ddx, -ddy
+th2 = 2 * np.arctan2(tv, tu)
+covm = np.clip(np.maximum(cov_s, cov_d) * 1.4, 0, 1)
+c2, s2 = np.cos(th2), np.sin(th2)
+# the script's thread direction comes from the nearest skeleton branch, which jumps where branches meet;
+# soften it (doubled-angle average inside the script) so the sheen turns with the stroke instead of in facets
+ws = ndi.gaussian_filter(cov_s, 5.0) + 1e-4
+c2s = ndi.gaussian_filter(c2 * cov_s, 5.0) / ws; s2s = ndi.gaussian_filter(s2 * cov_s, 5.0) / ws
+ls = np.sqrt(c2s ** 2 + s2s ** 2) + 1e-6
+c2 = np.where(is_d, c2, c2s / ls); s2 = np.where(is_d, s2, s2s / ls)
+dir_r = 0.5 + 0.5 * c2 * covm; dir_g = 0.5 + 0.5 * s2 * covm
+bright = np.where(is_d, bright_d, bright_s) * covm + 0.5 * (1 - covm)
+cav = np.clip((ndi.gaussian_filter(height_px, 3.0) - height_px) / 6.0, 0, 1)   # needle holes, grooves, the border's inner edge
+body = np.maximum(cov_s, cov_d)
+shadow = ndi.shift(ndi.gaussian_filter(body, 6.0), (4.5, 0.0), order=1)   # the stage's key light is above
+ao = (1 - 0.55 * cav) * (1 - 0.5 * np.clip(shadow * (1 - body) * 1.6, 0, 1))
+d_img = np.dstack([dir_r, dir_g, bright, ao])
+Image.fromarray((np.clip(d_img, 0, 1) * 255).round().astype(np.uint8), 'RGBA').save(OUT + 'emb-d.webp', quality=90, alpha_quality=95, method=6)
 
 # ---------- needle path for the page (viewBox units, normalised time) ----------
 pv = []
@@ -261,6 +342,7 @@ base = np.ones((H, W, 3)) * 0.92
 ink = np.array([0.02, 0.02, 0.025]); blue = np.array([0.05, 0.12, 0.65])
 col = base * (1 - cov_s[..., None]) + ink * cov_s[..., None]
 col = col * (1 - cov_d[..., None]) + blue * cov_d[..., None]
+col = col * (0.72 + 0.56 * bright[..., None] * covm[..., None] + (1 - covm[..., None]) * 0.28) * ao[..., None]
 lit = col * (0.25 + 0.85 * ndl[..., None]) + 0.55 * spec[..., None] * np.maximum(cov_s, cov_d)[..., None]
 Image.fromarray((np.clip(lit, 0, 1) * 255).astype(np.uint8)).save(OUT + 'lit_prev.png')
 

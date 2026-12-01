@@ -1,0 +1,6 @@
+# bake previews and intermediate copies (the site uses assets/img/emb-*.webp)
+tools/emb/*.png
+tools/emb/*.svg
+tools/emb/emb-*.webp
+qa/out/
+__pycache__/

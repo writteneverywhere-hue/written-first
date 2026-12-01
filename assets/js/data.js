@@ -38,8 +38,10 @@ export const SOCK_BASES = {
 };
 export const SOCK_SIZE = 'UK 6–11 · EUR 39–46';
 
-// real photos available for each sock combination
-const SINGLES = new Set(['white/royal-blue', 'white/red', 'white/black', 'white/emerald', 'black/gun-metallic']);
+// real photos available for each sock combination (the black single-sock mockups other than
+// Gun Metallic are the client's mockup with only the diamond recoloured: tools/recolour_black_singles.py)
+const SINGLES = new Set(['white/royal-blue', 'white/red', 'white/black', 'white/emerald',
+  'black/gun-metallic', 'black/classic-white', 'black/red', 'black/deep-sapphire', 'black/custom']);
 export const sockImages = (base, thread) => ({
   flat: `assets/img/socks/flat-${base}-${thread}.webp`,
   full: `assets/img/socks/full-${base}-${thread}.webp`,

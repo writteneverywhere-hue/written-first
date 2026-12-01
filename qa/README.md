@@ -11,7 +11,7 @@ Everything runs locally in Chrome on a software GPU: no graphics card needed, no
 | Dead scroll | `python3 dead_scroll.py desktop` / `phone` | Steps through each pinned section and flags stretches where scrolling changes nothing (idle motion is frozen with `?still`) | `out/dead_scroll_<device>.png` (filmstrip), `.json` |
 | Report | `python3 report.py` | Collects the above into one page | `out/report.md` |
 
-Each step takes 2–8 minutes. Use `QA_PORT=8790 …` if port 8765 is busy, and `QA_QUERY='theme=maroon&legs=0' …` to test a theme preview link.
+Each step takes 2–8 minutes. Use `QA_PORT=8790 …` if port 8765 is busy, and `QA_QUERY='theme=maroon' …` to test a theme preview link.
 
 Requirements: Python 3 with `playwright` and `Pillow`, plus Chrome (`/usr/bin/google-chrome`) or Playwright's Chromium.
 

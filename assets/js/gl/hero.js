@@ -1,6 +1,6 @@
 /* =========================================================
    Hero: the 3D Written signature with a refracting diamond,
-   surrounded by floating 3D socks (worn on display leg forms) and gems. Reacts to the
+   surrounded by floating 3D socks (shaped as worn, logo side out) and gems. Reacts to the
    cursor (tilt + depth parallax) and to scroll (flies apart).
    ========================================================= */
 import * as THREE from 'three';
@@ -8,7 +8,7 @@ import { createLogo3D } from './logo3d.js';
 import { createSock } from './sock.js';
 import { gemMaterial, gemGeometry } from './materials.js';
 import { damp, isSmall, reduceMotion } from './engine.js';
-import { THREADS, THREAD_ORDER, THEME, THEME_NAME } from '../data.js';
+import { THREADS, THREAD_ORDER, THEME, THEME_NAME, SOCK_BASES } from '../data.js';
 // little gems: every thread colour on the default site; a theme preview keeps to its accent + neutrals
 const GEM_TINTS = THEME_NAME === 'blue'
   ? THREAD_ORDER.map(k => THREADS[k].hex)
@@ -20,8 +20,8 @@ export async function createHero(engine, el) {
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
   camera.position.set(0, 0, 11);
 
-  scene.environmentIntensity = 0.85;
-  const key = new THREE.DirectionalLight(0xffffff, 1.8); key.position.set(4, 6, 6); scene.add(key);
+  scene.environmentIntensity = 0.5;
+  const key = new THREE.DirectionalLight(0xffffff, 1.9); key.position.set(4, 6, 6); scene.add(key);
   const rim = new THREE.DirectionalLight(0xcfd6ff, 0.8); rim.position.set(-6, 2, -4); scene.add(rim);
 
   const world = new THREE.Group(); scene.add(world);
@@ -29,21 +29,26 @@ export async function createHero(engine, el) {
   const logoWrap = new THREE.Group();          // layout scale lives here, intro scale on `logo`
   logoWrap.add(logo); world.add(logoWrap);
 
-  // floating socks (shared geometry/material), arranged in depth around the logo
-  // p = desktop position, m = phone position (narrow screens get their own composition)
+  // floating socks, shaped as worn (the leg is invisible, like the product shots) and posed with the logo side
+  // to the viewer, each with a different diamond colour; they sway rather than spin so the logo stays readable.
+  // Placed in screen terms so every aspect gets the same composition: n = [x, y] across the view (-1…1) at depth z,
+  // f = the sock's height as a fraction of the view's height. p/m = desktop / phone.
   const sockSpots = [
-    { p: [-4.0, 1.5, -1.6], m: [-1.2, 2.25, -1.4], r: [0.3, 0.6, -0.5], s: 0.78, d: 0.8, b: 'white', t: THEME.thread },
-    { p: [4.15, -0.35, -0.8], m: [1.35, -0.75, -1.0], r: [-0.2, -0.9, 0.45], s: 0.82, d: 1.0, b: 'black', t: 'gun-metallic' },
-    { p: [-4.35, -0.35, 0.4], m: [-1.5, -0.55, -2.6], r: [0.5, 1.4, 0.9], s: 0.58, d: 1.3, b: 'white', t: 'emerald' },
-    { p: [3.0, 2.2, -3.2], m: [1.5, 2.0, -3.4], r: [0.2, -0.4, -1.1], s: 0.7, d: 0.5, b: 'white', t: 'red' },
-    { p: [-1.9, 2.75, -4.6], m: [0.3, 3.6, -6.0], r: [1.2, 0.3, 0.2], s: 0.62, d: 0.4, b: 'black', t: 'classic-white' }
+    { p: { n: [-0.71, 0.02], z: -0.6, f: 0.35 }, m: { n: [-0.6, 0.52], z: -1.4, f: 0.14 }, r: [0.06, 0.12, -0.26], d: 0.8, b: 'white', t: THEME.thread },
+    { p: { n: [0.75, -0.1], z: 0.2, f: 0.33 }, m: { n: [0.56, -0.13], z: -0.8, f: 0.19 }, r: [0.04, -0.12, 0.2], d: 1.0, b: 'black', t: 'classic-white' },
+    { p: { n: [-0.45, 0.47], z: -3.4, f: 0.2 }, m: { n: [-0.6, -0.16], z: -2.6, f: 0.14 }, r: [0.1, 0.1, 0.45], d: 0.5, b: 'white', t: 'emerald' },
+    { p: { n: [0.5, 0.48], z: -3.0, f: 0.21 }, m: { n: [0.6, 0.53], z: -3.2, f: 0.13 }, r: [0.12, -0.1, -0.42], d: 0.6, b: 'white', t: 'red' }
   ];
+  // never two of the same diamond colour (the theme's thread may already be one of the others)
+  const used = new Set();
+  for (const sp of sockSpots) {
+    if (used.has(sp.t)) sp.t = SOCK_BASES[sp.b].threads.find(t => !used.has(t)) || sp.t;
+    used.add(sp.t);
+  }
   const socks = [];
   for (const spot of sockSpots) {
-    const sk = await createSock(spot.b, spot.t, isSmall() ? 0.6 : 0.8, { leg: { above: 0.62, around: isSmall() ? 48 : 64 } });
-    sk.position.fromArray(spot.p);
+    const sk = await createSock(spot.b, spot.t, isSmall() ? 0.6 : 0.8);
     sk.rotation.set(...spot.r);
-    sk.scale.setScalar(spot.s);
     sk.userData.spot = spot;
     sk.userData.phase = Math.random() * Math.PI * 2;
     world.add(sk); socks.push(sk);
@@ -62,6 +67,7 @@ export async function createHero(engine, el) {
     world.add(g); gems.push(g);
   });
 
+  const SOCK_H = 2.55;                         // the sock's own height (cuff to sole), in its units
   const state = { intro: 0, scroll: 0, tiltX: 0, tiltY: 0, logoSpin: 0 };
 
   function layout(aspect) {
@@ -70,10 +76,12 @@ export async function createHero(engine, el) {
     logoWrap.scale.setScalar(fit);
     const small = isSmall();
     const spread = small ? 0.38 : Math.min(1, aspect / 1.6);
+    const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     socks.forEach(sk => {
-      const sp = sk.userData.spot, p = small ? sp.m : sp.p;
-      sk.userData.home = new THREE.Vector3(p[0] * (small ? 1 : spread), p[1], p[2]);
-      sk.scale.setScalar(sp.t === 'classic-white' && small ? 0.0001 : sp.s * (small ? 0.72 : 1));
+      const sp = sk.userData.spot, L = small ? sp.m : sp.p;
+      const hh = (camera.position.z - L.z) * tanH, hw = hh * aspect;     // half the view at the sock's depth
+      sk.userData.home = new THREE.Vector3(L.n[0] * hw, L.n[1] * hh, L.z);
+      sk.scale.setScalar(L.f * 2 * hh / SOCK_H);
     });
     gems.forEach(g => g.userData.home = g.userData.base.clone().multiply(new THREE.Vector3(spread, small ? 1.15 : 1, 1)));
   }
@@ -85,8 +93,9 @@ export async function createHero(engine, el) {
     update(t, dt) {
       const p = engine.pointer;
       const intro = state.intro, sc = state.scroll;
-      state.tiltX = damp(state.tiltX, reduceMotion ? 0 : -p.ny * 0.12, 4, dt);
-      state.tiltY = damp(state.tiltY, reduceMotion ? 0 : p.nx * 0.25, 4, dt);
+      const pk = isSmall() ? 0.2 : 0.6;        // (a tap on a phone shouldn't throw the composition over the text)
+      state.tiltX = damp(state.tiltX, reduceMotion ? 0 : -p.ny * 0.12 * pk, 4, dt);
+      state.tiltY = damp(state.tiltY, reduceMotion ? 0 : p.nx * 0.25 * pk, 4, dt);
       world.rotation.set(state.tiltX, state.tiltY, 0);
 
       // logo: assembles on intro, drifts up and away on scroll
@@ -101,16 +110,17 @@ export async function createHero(engine, el) {
 
       socks.forEach((sk, i) => {
         const u = sk.userData, d = u.spot.d;
-        const bob = reduceMotion ? 0 : Math.sin(t * 0.7 + u.phase) * 0.12;
+        const bob = reduceMotion ? 0 : Math.sin(t * 0.7 + u.phase) * 0.08;
         const fly = sc * (3 + d * 3);
         sk.position.set(
-          u.home.x * (1 + sc * 0.9) + p.nx * -0.35 * d,
-          u.home.y + bob + p.ny * -0.25 * d + (1 - intro) * -6 * (0.6 + d * 0.4),
+          u.home.x * (1 + sc * 0.9) + p.nx * -0.3 * d * pk,
+          u.home.y + bob + p.ny * -0.2 * d * pk + (1 - intro) * -6 * (0.6 + d * 0.4),
           u.home.z + fly
         );
-        sk.rotation.x = u.spot.r[0] + Math.sin(t * 0.3 + u.phase) * 0.15;
-        sk.rotation.y = u.spot.r[1] + t * 0.12 * (i % 2 ? 1 : -1);
-        sk.rotation.z = u.spot.r[2] + Math.cos(t * 0.25 + u.phase) * 0.1;
+        const sw = reduceMotion ? 0 : 1;
+        sk.rotation.x = u.spot.r[0] + Math.sin(t * 0.3 + u.phase) * 0.06 * sw;
+        sk.rotation.y = u.spot.r[1] + Math.sin(t * 0.42 + u.phase) * 0.18 * sw * (i % 2 ? 1 : -1);
+        sk.rotation.z = u.spot.r[2] + Math.cos(t * 0.25 + u.phase) * 0.07 * sw;
       });
       gems.forEach(g => {
         const u = g.userData;

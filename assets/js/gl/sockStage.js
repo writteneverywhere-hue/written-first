@@ -12,12 +12,12 @@
                       change glides the camera onto the Written + diamond,
                       the dye line stitches the new colour through, then
                       it pulls back to the whole sock (drag to spin)
-   The sock is worn on a satin display leg form (legForm.js).
+   The sock is shaped as worn, on an invisible leg (like a ghost-mannequin product shot).
    Progress comes from ScrollTrigger (state.progress); the DOM layer
    reads state.chapter / state.step for captions.
    ========================================================= */
 import * as THREE from 'three';
-import { createSock } from './sock.js';
+import { createSock, EMB_DIA, embDiamondPoint } from './sock.js';
 import { ribPatch, terryPatch } from './yarn.js';
 import { gemMaterial, gemGeometry } from './materials.js';
 import { THREADS, SOCK_BASES, THEME } from '../data.js';
@@ -39,7 +39,7 @@ export const P = (() => {
 const seg = (p, [a, b]) => clamp((p - a) / (b - a), 0, 1);
 const TAU = Math.PI * 2;
 const ease = x => x * x * (3 - 2 * x);
-const LOGO_C = [470, 205], DIAMOND = [922, 210];      // logo viewBox points
+const LOGO_C = [470, 205], DIAMOND = EMB_DIA.c;      // logo viewBox points (the embroidered diamond's centre)
 /** which caption (chapter 0–2, or -1) and which step of the rail (0–4) belong to a progress */
 export function sockPhase(p) {
   const chapter = p < P.toEmb[1] - 0.03 ? -1 : p < P.toCush[0] + 0.02 ? 0 : p < P.toRibs[0] + 0.01 ? 1 : p < P.toColour[0] + 0.01 ? 2 : -1;
@@ -56,7 +56,7 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
   const fill = new THREE.DirectionalLight(0xdfe4ff, 0.45); fill.position.set(-5, 1, 2); scene.add(fill);
   const rim = new THREE.DirectionalLight(0xffffff, 1.1); rim.position.set(-2, 4, -6); scene.add(rim);
 
-  const sock = await createSock('white', THEME.thread, isSmall() ? 0.75 : 1, { leg: { above: 1.0, around: isSmall() ? 72 : 96 } });
+  const sock = await createSock('white', THEME.thread, isSmall() ? 0.75 : 1);
   const spin = new THREE.Group(), pose = new THREE.Group();
   spin.add(sock); pose.add(spin); scene.add(pose);
   const shadow = makeShadow(3.2, 0.28); shadow.position.y = -1.75; scene.add(shadow);
@@ -181,14 +181,14 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
 
       // ---------- sock pose: overview → embroidery → cushion → ribs → colour ----------
       const side = small ? 0 : 1;
-      // (the sock is centred on itself; the leg form rises ~1 above the cuff, hence the lower y's)
+      // (the sock is centred on itself). The logo side stays toward the camera in every chapter.
       const poses = [
         { x: 1.25 * side, y: small ? -1.02 : -0.28, ry: -0.32, rx: 0.1, s: small ? 0.76 : 1 },
         { x: 0, y: 0, ry: 0, rx: 0.04, s: 1 },
-        { x: -0.22 * side, y: small ? 0.5 : -0.24, ry: 0.85, rx: 0.24, s: small ? 0.0001 : 0.7 },
-        { x: -0.3 * side, y: small ? 0.5 : -0.18, ry: 1.35, rx: 0.08, s: small ? 0.0001 : 0.7 },
+        { x: -0.22 * side, y: small ? 0.5 : -0.24, ry: -0.2, rx: 0.24, s: small ? 0.0001 : 0.7 },
+        { x: -0.3 * side, y: small ? 0.5 : -0.18, ry: 0.12, rx: 0.08, s: small ? 0.0001 : 0.7 },
         // colour: the logo side faces the camera (the diamond square on, the foot turned a little toward you)
-        { x: small ? 0.1 : -0.32, y: small ? -0.12 : -0.22, ry: TAU - 0.3, rx: 0.1, s: small ? 0.8 : 1 }
+        { x: small ? 0.1 : -0.32, y: small ? -0.12 : -0.22, ry: -0.3, rx: 0.1, s: small ? 0.8 : 1 }
       ];
       const chain = [kEmb, kCush, kRibs, kCol];
       let ps = { ...poses[0] };
@@ -224,6 +224,8 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
       // ---------- where the needle is stitching ----------
       const WT = window.WrittenThread;
       const pen = (WT && WT.penAt && stitch > 0 && stitch < 1) ? WT.penAt(stitch) : null;
+      // the needle path traces the drawn logo's diamond; the embroidered one is bigger
+      if (pen && stitch >= (WT.tScript || 0.893)) [pen.x, pen.y] = embDiamondPoint(pen.x, pen.y);
       const penW = pen ? sock.userData.embPoint(pen.x, pen.y, penPt, 0.004) : null;
       if (penW) { penSmooth.lerp(penW, state.penInit ? 1 - Math.exp(-5 * dt) : 1); state.penInit = true; }
 

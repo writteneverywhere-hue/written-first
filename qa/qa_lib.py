@@ -10,7 +10,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageStat
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'qa', 'out')
 PORT = int(os.environ.get('QA_PORT', '8765'))
-EXTRA = os.environ.get('QA_QUERY', '')   # extra URL params for every page, e.g. QA_QUERY='theme=maroon&legs=0'
+EXTRA = os.environ.get('QA_QUERY', '')   # extra URL params for every page, e.g. QA_QUERY='theme=maroon'
 BASE = f'http://127.0.0.1:{PORT}/'
 CHROME_ARGS = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
 DEVICES = {
