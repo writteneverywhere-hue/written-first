@@ -41,7 +41,7 @@
   }
 
   /* ---------- rope (verlet) ---------- */
-  const N = 30, SEG = 8.5, NEEDLE = 21;
+  const N = 11, SEG = 7, NEEDLE = 19;      // a short thread: ~70px of thread behind the needle
   const px = new Float32Array(N), py = new Float32Array(N), ox = new Float32Array(N), oy = new Float32Array(N);
   let tipX = -200, tipY = -200, pointerX = -200, pointerY = -200, havePointer = false;
   function placeRope(x, y) {
@@ -256,6 +256,8 @@
     lead(x, y) { if (!signDone) return; if (mode !== 'lead') { mode = 'lead'; } leadX = x; leadY = y; alphaT = 1; },
     release() { if (mode !== 'lead') return; mode = 'follow'; releaseT = 0; relFromX = tipX; relFromY = tipY; if (!(fine && !reduce)) alphaT = 0; },
     get leading() { return mode === 'lead'; },
+    /** length of the thread + needle in px (checked by the QA kit) */
+    get length() { return (N - 1) * SEG + NEEDLE; },
     setColour(hex) { Object.assign(colT, hexToRgb(hex)); },
     setLabel(t) { manualLabel = t != null; label = t || ''; },
     finish: finishSignature

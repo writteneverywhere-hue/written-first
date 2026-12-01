@@ -133,7 +133,7 @@ main, .footer { position: relative; z-index: 1; }
 /* ---------- pinned stages ---------- */
 .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 .stage .buy { -webkit-user-select: text; user-select: text; }
-.sock { position: relative; height: 760vh; }
+.sock { position: relative; height: 495vh; }   /* SOCK_PIN_VH (sockStage.js) + 100vh */
 .sock__copy { position: absolute; left: var(--pad); top: 50%; transform: translateY(-46%); max-width: 460px; z-index: 2; transition: opacity .6s var(--ease), transform .8s var(--ease); }
 .sock__copy.is-off { opacity: 0; transform: translate(-30px, -46%); pointer-events: none; }
 
@@ -193,7 +193,7 @@ main, .footer { position: relative; z-index: 1; }
 .marquee__track i { width: 22px; height: 22px; transform: rotate(45deg); border-radius: 3px; background: conic-gradient(from 225deg, #8ea2ff 0 25%, var(--blue) 0 50%, #1730b8 0 75%, #3c5bff 0); flex: none; }
 
 /* ---------- lookbook ---------- */
-.look { position: relative; height: 320vh; }
+.look { position: relative; height: 270vh; }
 .look__head { position: absolute; left: var(--pad); top: calc(var(--nav-h) + 4vh); z-index: 2; }
 .look__caption { position: absolute; left: 50%; bottom: 7vh; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 18px; padding: 10px 10px 10px 22px; border-radius: 999px; background: rgba(255, 255, 255, .78); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 20px 50px -30px rgba(0,0,0,.5); white-space: nowrap; }
 .look__idx { font-size: 12px; font-weight: 600; letter-spacing: .12em; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -351,7 +351,7 @@ main, .footer { position: relative; z-index: 1; }
   .chap__h br { display: none; }
   .chap__p { margin-top: 10px; font-size: 14px; }
   .chap__hint { margin-top: 12px; }
-  .sock { height: 680vh; }
+  .sock { height: 450vh; }
   .sock__copy.is-off { transform: translateX(-20px); }
   .sock__copy .lede { font-size: 15px; margin-top: 12px; }
   .h2 { font-size: clamp(40px, 12vw, 64px); }
@@ -402,7 +402,7 @@ main, .footer { position: relative; z-index: 1; }
 .real figcaption span { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
 
 /* pouch */
-.pouch { position: relative; height: 170vh; }
+.pouch { position: relative; height: 100vh; height: 100svh; }   /* not pinned: the pouch turns as it scrolls past */
 .pouch__copy { position: absolute; left: var(--pad); top: 50%; transform: translateY(-50%); max-width: 440px; z-index: 2; }
 .specs { display: flex; gap: 10px; margin: 30px 0 0; padding: 0; list-style: none; flex-wrap: wrap; }
 .specs li { display: flex; flex-direction: column; gap: 2px; min-width: 104px; padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,.7); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }

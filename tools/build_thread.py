@@ -9,7 +9,7 @@ Run after tools/bake_embroidery.py:
 import json, re, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-EMB = pathlib.Path('/tmp/work/emb')
+EMB = ROOT / 'tools' / 'emb'        # needle path from tools/bake_embroidery.py (copy its pen*.json here)
 pen_min = json.loads((EMB / 'pen.min.json').read_text())
 pen_full = json.loads((EMB / 'pen.json').read_text())
 

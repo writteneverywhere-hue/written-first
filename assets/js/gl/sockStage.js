@@ -23,13 +23,19 @@ import { gemMaterial, gemGeometry } from './materials.js';
 import { THREADS, SOCK_BASES } from '../data.js';
 import { damp, lerp, clamp, smoothstep, isSmall, makeShadow, reduceMotion } from './engine.js';
 
-// timeline (fractions of the pinned section)
-const P = {
-  toEmb: [0.06, 0.13], stitch: [0.14, 0.31], macro: [0.31, 0.41],
-  toCush: [0.41, 0.47], cush: [0.47, 0.63],
-  toRibs: [0.63, 0.68], ribs: [0.68, 0.86],
-  toColour: [0.86, 0.92]
-};
+// Scroll map of the pinned section, in vh of scrolling on desktop. Every stretch moves something:
+// a breath on the sock, the fly-in to the logo, the needle stitching it, the dive into the satin,
+// the heel's terry loops pressing, the ribs opening and turning, then the configurator.
+// The total is the section's pinned length: .sock height in style.css = SOCK_PIN_VH + 100vh
+// (phones use the same fractions over a shorter section).
+const LEN = { look: 6, toEmb: 40, stitch: 60, macro: 50, toCush: 32, cush: 60, toRibs: 28, ribs: 75, toColour: 32, end: 12 };
+export const SOCK_PIN_VH = Object.values(LEN).reduce((a, b) => a + b, 0);      // 395
+/** phase → [start, end] as fractions of the pinned scroll */
+export const P = (() => {
+  const o = {}; let at = 0;
+  for (const [k, v] of Object.entries(LEN)) { o[k] = [at / SOCK_PIN_VH, (at + v) / SOCK_PIN_VH]; at += v; }
+  return o;
+})();
 const seg = (p, [a, b]) => clamp((p - a) / (b - a), 0, 1);
 const TAU = Math.PI * 2;
 const ease = x => x * x * (3 - 2 * x);
@@ -95,7 +101,7 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
   const state = {
     progress: 0, smooth: 0, chapter: -1, step: 0,
     dragVel: 0, dragOffset: 0, dragging: false,
-    idleT: 9, focusHold: 0, focusW: 0, burstFor: null, camDist: 9,
+    idleT: 9, focusHold: 0, focusW: 0, burstFor: null, camDist: 9, penInit: false,
     hold: false, zoom: 0, leading: false
   };
 
@@ -136,6 +142,7 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
   /* ---------- framing helpers ---------- */
   const tmp = new THREE.Vector3(), focus = new THREE.Vector3(), camTarget = new THREE.Vector3();
   const logoC = new THREE.Vector3(), diaW = new THREE.Vector3(), heelW = new THREE.Vector3(), legW = new THREE.Vector3();
+  const penPt = new THREE.Vector3(), penSmooth = new THREE.Vector3();
   const geo = sock.userData.geo;
   const diamondS = diaS(geo);
   // detail points on the sock (group-local, recomputed into world each frame)
@@ -212,11 +219,21 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
       sock.userData.embPoint(...DIAMOND, diaW);
       state.zoom = damp(state.zoom, state.hold && inEmb() ? 1 : 0, 5, dt);
 
+      // ---------- where the needle is stitching ----------
+      const WT = window.WrittenThread;
+      const pen = (WT && WT.penAt && stitch > 0 && stitch < 1) ? WT.penAt(stitch) : null;
+      const penW = pen ? sock.userData.embPoint(pen.x, pen.y, penPt, 0.004) : null;
+      if (penW) { penSmooth.lerp(penW, state.penInit ? 1 - Math.exp(-5 * dt) : 1); state.penInit = true; }
+
       // ---------- camera ----------
       // per-phase framing: [focus point, ndc offset, distance]
       const f0 = { pt: tmp.set(0, 0, 0).clone(), nx: 0, ny: 0, d: small ? 9.5 : 10 };
       const embFocus = logoC.clone().lerp(diaW, macro * 0.85);
-      const f1 = { pt: embFocus, nx: small ? 0 : lerp(0.3, 0.05, macro), ny: small ? lerp(-0.22, -0.05, macro) : 0, d: lerp(small ? 2.5 : 1.75, small ? 0.5 : 0.3, macro) };
+      // while stitching, the camera drifts after the needle and eases in, so every bit of scroll moves the frame
+      const follow = state.penInit ? Math.sin(Math.PI * clamp(stitch, 0, 1)) * (1 - macro) : 0;
+      if (follow > 0.001) embFocus.lerp(penSmooth, 0.28 * follow);
+      const embD = lerp(small ? 2.5 : 1.75, small ? 2.15 : 1.45, ease(clamp(stitch, 0, 1)));
+      const f1 = { pt: embFocus, nx: small ? 0 : lerp(0.3, 0.05, macro), ny: small ? lerp(-0.22, -0.05, macro) : 0, d: lerp(embD, small ? 0.5 : 0.3, macro) };
       const f2 = { pt: new THREE.Vector3(small ? 0 : 0.3, small ? -0.2 : 0, 0), nx: 0, ny: 0, d: small ? 10.5 : 8.2 };
       const f3 = { pt: new THREE.Vector3(small ? 0 : 0.3, small ? -0.2 : 0, 0), nx: 0, ny: 0, d: small ? 10.5 : 8.2 };
       const f4 = { pt: new THREE.Vector3(0, 0, 0), nx: 0, ny: 0, d: small ? 9.2 : 9.4 };
@@ -248,15 +265,11 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
       key.position.set(lerp(3, -2.5, glint) + Math.sin(t * 0.6) * 0.4 * glint, 5, 6);
 
       // ---------- the needle stitches the logo ----------
-      const WT = window.WrittenThread;
       const stitching = p > P.stitch[0] - 0.005 && p < P.stitch[1] + 0.005 && stitch > 0 && stitch < 1 && sock.visible;
-      if (WT && stitching && WT.signDone) {
-        const pen = WT.penAt(stitch);
-        if (pen) {
-          const w = sock.userData.embPoint(pen.x, pen.y, tmp.set(0, 0, 0), 0.004).project(camera);
-          WT.lead(rect.left + (w.x * 0.5 + 0.5) * rect.width, rect.top + (-w.y * 0.5 + 0.5) * rect.height);
-          state.leading = true;
-        }
+      if (WT && stitching && WT.signDone && penW) {
+        const w = tmp.copy(penW).project(camera);
+        WT.lead(rect.left + (w.x * 0.5 + 0.5) * rect.width, rect.top + (-w.y * 0.5 + 0.5) * rect.height);
+        state.leading = true;
       } else if (WT && state.leading) { WT.release(); state.leading = false; }
 
       // ---------- macro yarn models ----------

@@ -6,7 +6,7 @@
    ========================================================= */
 import { Engine, isTouch, isSmall, reduceMotion, damp, clamp } from './gl/engine.js';
 import { createHero } from './gl/hero.js';
-import { createSockStage, sockPhase } from './gl/sockStage.js';
+import { createSockStage, sockPhase, P as SOCK_P } from './gl/sockStage.js';
 import { createPouchStage } from './gl/pouchStage.js';
 import { createLookbook } from './gl/lookbook.js';
 import { createSigned } from './gl/signed.js';
@@ -19,6 +19,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const params = new URLSearchParams(location.search);
 const fast = params.has('fast');           // used by automated tests: skip the intro timing
+const still = params.has('still');         // QA (dead-scroll check): idle motion stands still, scroll-driven motion still settles
 
 /* ================= smooth scroll (Lenis-style, desktop only) ================= */
 const smooth = (() => {
@@ -153,7 +154,7 @@ async function build3D() {
     progress(pct);
   }
   for (const v of engine.views) { try { engine.renderer.compile(v.scene, v.camera); } catch (e) { /* ignore */ } }
-  window.__written = { engine, scenes };
+  window.__written = { engine, scenes, sockP: SOCK_P };   // read by the QA kit (qa/)
 }
 
 /* ================= sock configurator ================= */
@@ -262,15 +263,17 @@ function setupScroll() {
       const p = s.progress;
       if (scenes.sock) scenes.sock.state.progress = p;
       const { chapter, step } = sockPhase(p);
-      sCopy.classList.toggle('is-off', p > 0.06);
-      sBuy.classList.toggle('is-on', p > 0.9);
-      sReal.classList.toggle('is-on', p > 0.91);
+      const colourIn = (p - SOCK_P.toColour[0]) / (SOCK_P.toColour[1] - SOCK_P.toColour[0]);   // 0 → 1 as the configurator arrives
+      sCopy.classList.toggle('is-off', p > SOCK_P.toEmb[0] + 0.01);
+      sBuy.classList.toggle('is-on', colourIn > 0.55);
+      sReal.classList.toggle('is-on', colourIn > 0.7);
       sSteps.forEach((li, i) => { li.classList.toggle('is-active', i === step); li.classList.toggle('is-done', i < step); });
       sChaps.forEach((d, i) => d.classList.toggle('is-on', i === chapter));
       const stage = $('#sockStage');
       const cur = chapter === 0 ? 'Hold to zoom' : (step === 0 || step === 4) ? 'Drag' : '';
       if (stage.dataset.cursor !== cur) stage.dataset.cursor = cur;
-      stage.classList.toggle('is-macro', p < 0.415 && p > (window.innerWidth < 760 ? 0.1 : 0.3));
+      const macroFrom = window.innerWidth < 760 ? SOCK_P.toEmb[0] + (SOCK_P.toEmb[1] - SOCK_P.toEmb[0]) * 0.6 : SOCK_P.macro[0] - 0.01;
+      stage.classList.toggle('is-macro', p < SOCK_P.macro[1] + 0.005 && p > macroFrom);
     }
   });
   ScrollTrigger.create({ trigger: '#pouch', start: 'top bottom', end: 'bottom top', onUpdate: s => { if (scenes.pouch) scenes.pouch.state.progress = s.progress; } });
@@ -322,10 +325,10 @@ gsap.ticker.add((time, deltaMS) => {
   smooth.update(dt);
   const y = window.scrollY; vel = damp(vel, (y - lastY) / Math.max(dt, 1e-3), 6, dt); lastY = y;
   const half = marquee.scrollWidth / 2;
-  mqX -= (60 + Math.abs(vel) * 0.25) * dt * (reduceMotion ? 0 : 1);
+  mqX -= (60 + Math.abs(vel) * 0.25) * dt * (reduceMotion || still ? 0 : 1);
   if (half > 0 && -mqX > half) mqX += half;
   marquee.style.transform = `translate3d(${mqX}px,0,0)`;
-  if (engine) engine.render(time, dt);
+  if (engine) engine.render(still ? 10 : time, still ? 0.25 : dt);   // still: idle frozen, eased motion lands within a few frames
 });
 gsap.ticker.lagSmoothing(500, 33);
 
