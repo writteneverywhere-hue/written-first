@@ -20,7 +20,7 @@ import * as THREE from 'three';
 import { createSock } from './sock.js';
 import { ribPatch, terryPatch } from './yarn.js';
 import { gemMaterial, gemGeometry } from './materials.js';
-import { THREADS, SOCK_BASES } from '../data.js';
+import { THREADS, SOCK_BASES, THEME } from '../data.js';
 import { damp, lerp, clamp, smoothstep, isSmall, makeShadow, reduceMotion } from './engine.js';
 
 // Scroll map of the pinned section, in vh of scrolling on desktop. Every stretch moves something:
@@ -56,7 +56,7 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
   const fill = new THREE.DirectionalLight(0xdfe4ff, 0.45); fill.position.set(-5, 1, 2); scene.add(fill);
   const rim = new THREE.DirectionalLight(0xffffff, 1.1); rim.position.set(-2, 4, -6); scene.add(rim);
 
-  const sock = await createSock('white', 'royal-blue', isSmall() ? 0.75 : 1, { leg: { above: 1.0, around: isSmall() ? 72 : 96 } });
+  const sock = await createSock('white', THEME.thread, isSmall() ? 0.75 : 1, { leg: { above: 1.0, around: isSmall() ? 72 : 96 } });
   const spin = new THREE.Group(), pose = new THREE.Group();
   spin.add(sock); pose.add(spin); scene.add(pose);
   const shadow = makeShadow(3.2, 0.28); shadow.position.y = -1.75; scene.add(shadow);

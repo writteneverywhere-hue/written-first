@@ -4,6 +4,7 @@
    reads as raised embroidery. The diamond becomes a real gem.
    ========================================================= */
 import * as THREE from 'three';
+import { THEME } from '../data.js';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { satinNormal, gemMaterial, gemGeometry } from './materials.js';
 
@@ -44,7 +45,7 @@ export async function createLogo3D(engine, { width = 4, inkColor = '#141416' } =
   group.position.sub(centre);
 
   // the gem sits where the embroidered diamond was
-  const gem = new THREE.Mesh(gemGeometry(), gemMaterial(engine.envCube, { tint: '#3352ff', glow: 1.3 }));
+  const gem = new THREE.Mesh(gemGeometry(), gemMaterial(engine.envCube, { tint: THEME.gem, glow: 1.3 }));
   if (diamondBox) {
     const c = diamondBox.getCenter(new THREE.Vector2());
     const size = (diamondBox.max.x - diamondBox.min.x) * s;

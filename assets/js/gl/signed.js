@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { gemMaterial, gemGeometry } from './materials.js';
 import { damp, isSmall, isTouch, reduceMotion } from './engine.js';
-import { THREADS, THREAD_ORDER } from '../data.js';
+import { THREADS, THREAD_ORDER, THEME } from '../data.js';
 
 function starTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -33,11 +33,11 @@ export function createSigned(engine, el, dotEl, { onColour, wordEl } = {}) {
   const palette = THREAD_ORDER.map(k => new THREE.Color(THREADS[k].hex));
 
   // ---------- the big diamond (the full stop) ----------
-  const heroMat = gemMaterial(engine.envCube, { tint: THREADS['royal-blue'].hex, glow: 1.2 });
+  const heroMat = gemMaterial(engine.envCube, { tint: THREADS[THEME.thread].hex, glow: 1.2 });
   const hero = new THREE.Mesh(geo, heroMat);
   scene.add(hero);
   const state = { progress: 0, colourIndex: -1, picked: null, started: false, focus: null };
-  const heroColour = new THREE.Color(THREADS['royal-blue'].hex);
+  const heroColour = new THREE.Color(THREADS[THEME.thread].hex);
 
   // ---------- the rain ----------
   const N = isSmall() ? 70 : 170;

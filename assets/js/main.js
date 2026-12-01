@@ -11,7 +11,7 @@ import { createPouchStage } from './gl/pouchStage.js';
 import { createLookbook } from './gl/lookbook.js';
 import { createSigned } from './gl/signed.js';
 import { initShop, byId, toast, SOCK_SIZES } from './shop.js';
-import { THREADS, THREAD_ORDER, SOCK_BASES, sockImages, THREAD_PHOTO } from './data.js';
+import { THREADS, THREAD_ORDER, SOCK_BASES, sockImages, THREAD_PHOTO, THEME } from './data.js';
 
 const gsap = window.gsap, ScrollTrigger = window.ScrollTrigger, SplitText = window.SplitText;
 gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -158,7 +158,8 @@ async function build3D() {
 }
 
 /* ================= sock configurator ================= */
-const sock = { base: 'white', thread: 'royal-blue' };
+const sock = { base: 'white', thread: THEME.thread };
+window.WrittenThread?.setColour(THREADS[THEME.thread].hex);
 function swatchHTML(base, t, active) {
   const light = ['classic-white'].includes(t) || base === 'white';
   return `<button class="swatch ${light ? 'swatch--light' : ''} ${active ? 'is-active' : ''}" data-thread="${t}" style="--c:${SOCK_BASES[base].base};--d:${THREADS[t].hex}" role="radio" aria-checked="${active}" aria-label="${THREADS[t].name}" title="${THREADS[t].name}"><span class="dia"></span></button>`;
@@ -192,11 +193,13 @@ $('#sockAdd').addEventListener('click', () => {
   shop.add(sock.base === 'white' ? 'socks-white' : 'socks-black', SOCK_SIZES[0], 1, `${THREADS[sock.thread].name} diamond`, sockImages(sock.base, sock.thread).flat);
 });
 renderSockSwatches();
+if (THEME.thread !== 'royal-blue') { $('#sockThreadName').textContent = THREADS[sock.thread].name; $('#sockReal').src = sockImages(sock.base, sock.thread).flat; $('#sockRealName').textContent = `${SOCK_BASES[sock.base].name} · ${THREADS[sock.thread].name}`; }
 
 /* ================= signed / thread colours ================= */
 const chips = $('#threadChips');
 chips.innerHTML = THREAD_ORDER.map(k => `<button class="chip" data-thread="${k}" role="radio" aria-checked="false" style="--c:${THREADS[k].hex}"><i></i>${THREADS[k].name}</button>`).join('');
 function stitchPhoto(k) { return sockImages(THREAD_PHOTO[k], k).thread; }
+if (THEME.thread !== 'royal-blue') { $('#signedColour').textContent = THREADS[THEME.thread].name; $('#signedColour').style.color = THREADS[THEME.thread].hex; $('#stitchImg').src = stitchPhoto(THEME.thread); $('#stitchName').textContent = THREADS[THEME.thread].name; }
 function onSignedColour(k, picked) {
   $('#signedColour').textContent = THREADS[k].name;
   $('#signedColour').style.color = k === 'black' ? '#9a9aa3' : THREADS[k].hex;

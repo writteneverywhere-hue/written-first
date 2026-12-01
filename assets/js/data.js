@@ -7,13 +7,28 @@
 export const THREADS = {
   'royal-blue':    { name: 'Royal Blue',          hex: '#2342d4' },
   'black':         { name: 'Black',               hex: '#17171a' },
-  'emerald':       { name: 'Emerald Green',       hex: '#1d7a45' },
+  'emerald':       { name: 'Emerald Green',       hex: '#0b6b47' },   // deep jewel emerald, sampled from the real thread
   'red':           { name: 'Red',                 hex: '#b5162f' },
   'deep-sapphire': { name: 'Deep Sapphire',       hex: '#2236a8' },
   'gun-metallic':  { name: 'Gun Metallic',        hex: '#7a7c82' },
   'classic-white': { name: 'Classic White',       hex: '#f1f1f1' },
   'custom':        { name: 'Custom Colour Match', hex: '#86a397' }
 };
+/* Site theme: the one accent everything is built around. ?theme=emerald|maroon|green previews the options. */
+const THEMES = {
+  blue:    { name: 'White + Royal Blue', accent: '#2a48ff', dark: '#1f3fd1', rgb: '42, 72, 255',  thread: 'royal-blue', gem: '#3352ff' },
+  emerald: { name: 'White + Emerald',    accent: '#0b6b47', dark: '#07533a', rgb: '11, 107, 71',  thread: 'emerald',    gem: '#12916a' },
+  maroon:  { name: 'White + Maroon',     accent: '#7a1f33', dark: '#5d1626', rgb: '122, 31, 51',  thread: 'red',        gem: '#a3203d' },
+  green:   { name: 'White + Green',      accent: '#2f8f3f', dark: '#237130', rgb: '47, 143, 63',  thread: 'emerald',    gem: '#2fa34a' }
+};
+export const THEME_NAME = (() => { try { const t = new URLSearchParams(location.search).get('theme'); return THEMES[t] ? t : 'blue'; } catch (e) { return 'blue'; } })();
+export const THEME = THEMES[THEME_NAME];
+(() => {   // apply the accent before anything paints
+  if (typeof document === 'undefined' || THEME_NAME === 'blue') return;
+  const r = document.documentElement; r.dataset.theme = THEME_NAME;
+  r.style.setProperty('--blue', THEME.accent); r.style.setProperty('--blue-d', THEME.dark); r.style.setProperty('--accent-rgb', THEME.rgb);
+})();
+
 export const THREAD_ORDER = ['royal-blue', 'emerald', 'red', 'deep-sapphire', 'gun-metallic', 'classic-white', 'black', 'custom'];
 
 export const SOCK_BASES = {

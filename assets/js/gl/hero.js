@@ -8,7 +8,7 @@ import { createLogo3D } from './logo3d.js';
 import { createSock } from './sock.js';
 import { gemMaterial, gemGeometry } from './materials.js';
 import { damp, isSmall, reduceMotion } from './engine.js';
-import { THREADS, THREAD_ORDER } from '../data.js';
+import { THREADS, THREAD_ORDER, THEME } from '../data.js';
 
 export async function createHero(engine, el) {
   const scene = new THREE.Scene();
@@ -28,7 +28,7 @@ export async function createHero(engine, el) {
   // floating socks (shared geometry/material), arranged in depth around the logo
   // p = desktop position, m = phone position (narrow screens get their own composition)
   const sockSpots = [
-    { p: [-4.0, 1.5, -1.6], m: [-1.2, 2.25, -1.4], r: [0.3, 0.6, -0.5], s: 0.78, d: 0.8, b: 'white', t: 'royal-blue' },
+    { p: [-4.0, 1.5, -1.6], m: [-1.2, 2.25, -1.4], r: [0.3, 0.6, -0.5], s: 0.78, d: 0.8, b: 'white', t: THEME.thread },
     { p: [4.15, -0.35, -0.8], m: [1.35, -0.75, -1.0], r: [-0.2, -0.9, 0.45], s: 0.82, d: 1.0, b: 'black', t: 'gun-metallic' },
     { p: [-4.35, -0.35, 0.4], m: [-1.5, -0.55, -2.6], r: [0.5, 1.4, 0.9], s: 0.58, d: 1.3, b: 'white', t: 'emerald' },
     { p: [3.0, 2.2, -3.2], m: [1.5, 2.0, -3.4], r: [0.2, -0.4, -1.1], s: 0.7, d: 0.5, b: 'white', t: 'red' },

@@ -349,6 +349,7 @@ export async function createSock(base = 'white', thread = 'royal-blue', detail =
   hem.position.copy(geo.topPoint);
   hem.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), geo.topTangent);
   group.add(outer, inner, hem);
+  if (/[?&]legs=0\b/.test(location.search)) leg = null;     // preview: the sock alone
   const form = leg ? createLegForm(geo, leg === true ? {} : leg) : null;
   if (form) group.add(form);
   // centre on the sock itself, so framing doesn't depend on the form
