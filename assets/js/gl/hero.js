@@ -12,7 +12,7 @@ import { THREADS, THREAD_ORDER, THEME, THEME_NAME } from '../data.js';
 // little gems: every thread colour on the default site; a theme preview keeps to its accent + neutrals
 const GEM_TINTS = THEME_NAME === 'blue'
   ? THREAD_ORDER.map(k => THREADS[k].hex)
-  : [THEME.gem, THREADS['classic-white'].hex, THREADS['gun-metallic'].hex, THEME.gem, THREADS.black.hex, THREADS['classic-white'].hex, THEME.gem];
+  : [THEME.gem, THREADS['classic-white'].hex, THREADS['gun-metallic'].hex, THEME.gem, THREADS['classic-white'].hex, THREADS['gun-metallic'].hex, THEME.gem];
 
 export async function createHero(engine, el) {
   const scene = new THREE.Scene();

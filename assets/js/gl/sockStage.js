@@ -64,6 +64,8 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
 
   // macro yarn models
   const terry = terryPatch(); const rib = ribPatch();
+  // the followable yarn starts in the sock's default thread (the site accent when that thread is plain black)
+  rib.userData.setColours('#f3f2ee', THEME.thread === 'black' ? THEME.accent : THREADS[THEME.thread].hex);
   const terryHolder = new THREE.Group(), ribHolder = new THREE.Group();
   terryHolder.add(terry); ribHolder.add(rib); scene.add(terryHolder, ribHolder);
   terryHolder.visible = ribHolder.visible = false;

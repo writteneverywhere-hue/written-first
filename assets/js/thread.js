@@ -51,6 +51,11 @@
 
   /* ---------- state ---------- */
   const col = { r: 35, g: 66, b: 212 }, colT = { r: 35, g: 66, b: 212 };
+  // theme preview (?theme=…): start in that accent so the loading signature never flashes blue (values match data.js)
+  try {
+    const acc = { emerald: [11, 107, 71], maroon: [122, 31, 51], green: [58, 154, 53] }[new URLSearchParams(location.search).get('theme')];
+    if (acc) { col.r = colT.r = acc[0]; col.g = colT.g = acc[1]; col.b = colT.b = acc[2]; }
+  } catch (e) { /* no URL API: keep the default */ }
   let mode = 'sign';            // sign → follow (pointer) | lead (someone else drives the needle)
   let leadX = 0, leadY = 0, releaseT = 1, relFromX = 0, relFromY = 0;
   let alpha = 0, alphaT = 1, ring = 0, ringT = 0, label = '', labelA = 0, darkBg = false, manualLabel = false;

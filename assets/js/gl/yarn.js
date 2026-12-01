@@ -113,7 +113,7 @@ export function ribPatch({ wales = 10, courses = 9, base = '#f3f2ee', accent = '
       lastOpen = o;
       build(o).forEach((pts, j) => refresh(rows[j], pts));
     },
-    setColours(baseHex, accentHex) { matBase.color.set(baseHex); matAccent.color.set(accentHex); }
+    setColours(baseHex, accentHex) { matBase.color.set(baseHex); matAccent.color.set(accentHex); matAccent.sheenColor.set(accentHex).lerp(new THREE.Color('#ffffff'), 0.7); }
   };
   return group;
 }
