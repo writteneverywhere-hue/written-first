@@ -182,7 +182,8 @@ function applySock() {
 }
 $('#sockBase').addEventListener('click', e => {
   const b = e.target.closest('[data-base]'); if (!b || b.dataset.base === sock.base) return;
-  sock.base = b.dataset.base; sock.thread = SOCK_BASES[sock.base].threads[0];
+  sock.base = b.dataset.base;
+  sock.thread = SOCK_BASES[sock.base].threads.includes(THEME.thread) ? THEME.thread : SOCK_BASES[sock.base].threads[0];
   applySock();
 });
 $('#sockThreads').addEventListener('click', e => {
@@ -193,13 +194,13 @@ $('#sockAdd').addEventListener('click', () => {
   shop.add(sock.base === 'white' ? 'socks-white' : 'socks-black', SOCK_SIZES[0], 1, `${THREADS[sock.thread].name} diamond`, sockImages(sock.base, sock.thread).flat);
 });
 renderSockSwatches();
-if (THEME.thread !== 'royal-blue') { $('#sockThreadName').textContent = THREADS[sock.thread].name; $('#sockReal').src = sockImages(sock.base, sock.thread).flat; $('#sockRealName').textContent = `${SOCK_BASES[sock.base].name} · ${THREADS[sock.thread].name}`; }
+if (THEME.thread !== 'emerald') { $('#sockThreadName').textContent = THREADS[sock.thread].name; $('#sockReal').src = sockImages(sock.base, sock.thread).flat; $('#sockRealName').textContent = `${SOCK_BASES[sock.base].name} · ${THREADS[sock.thread].name}`; }
 
 /* ================= signed / thread colours ================= */
 const chips = $('#threadChips');
 chips.innerHTML = THREAD_ORDER.map(k => `<button class="chip" data-thread="${k}" role="radio" aria-checked="false" style="--c:${THREADS[k].hex}"><i></i>${THREADS[k].name}</button>`).join('');
 function stitchPhoto(k) { return sockImages(THREAD_PHOTO[k], k).thread; }
-if (THEME.thread !== 'royal-blue') { $('#signedColour').textContent = THREADS[THEME.thread].name; $('#signedColour').style.color = THREADS[THEME.thread].hex; $('#stitchImg').src = stitchPhoto(THEME.thread); $('#stitchName').textContent = THREADS[THEME.thread].name; }
+if (THEME.thread !== 'emerald') { $('#signedColour').textContent = THREADS[THEME.thread].name; $('#signedColour').style.color = THREADS[THEME.thread].hex; $('#stitchImg').src = stitchPhoto(THEME.thread); $('#stitchName').textContent = THREADS[THEME.thread].name; }
 function onSignedColour(k, picked) {
   $('#signedColour').textContent = THREADS[k].name;
   $('#signedColour').style.color = k === 'black' ? '#9a9aa3' : THREADS[k].hex;

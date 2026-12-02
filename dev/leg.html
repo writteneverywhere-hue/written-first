@@ -25,7 +25,7 @@ cam.position.set(0, ty + 0.25 * d / 9.5, d); cam.lookAt(0, ty, 0);
 const sock = await createSock(q.get('b') || 'white', q.get('t') || 'royal-blue', 1);
 const pose = new THREE.Group(); pose.add(sock); scene.add(pose);
 pose.position.set(num('x', 0), num('y', 0), 0);
-pose.rotation.set(num('rx', 0.1), num('ry', -0.32), 0);
+pose.rotation.set(num('rx', 0.1), num('ry', -0.32), num('rz', 0));
 const sh = makeShadow(3.2, 0.28); sh.position.y = -1.75; scene.add(sh);
 // ?logo&d=1.5 → camera straight onto the logo (dx/dy shift the look point toward the diamond etc.)
 if (q.has('logo')) {

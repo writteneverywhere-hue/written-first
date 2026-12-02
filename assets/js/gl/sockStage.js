@@ -17,7 +17,7 @@
    reads state.chapter / state.step for captions.
    ========================================================= */
 import * as THREE from 'three';
-import { createSock, EMB_DIA, embDiamondPoint } from './sock.js';
+import { createSock, EMB_DIA, embDiamondPoint, S as SOCK_S, TIPTOE_TILT } from './sock.js';
 import { ribPatch, terryPatch } from './yarn.js';
 import { gemMaterial, gemGeometry } from './materials.js';
 import { THREADS, SOCK_BASES, THEME } from '../data.js';
@@ -148,8 +148,8 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
   const geo = sock.userData.geo;
   const diamondS = diaS(geo);
   // detail points on the sock (group-local, recomputed into world each frame)
-  const heelLocal = geo.surfaceAt(0.5, 0.56, new THREE.Vector3()).sub(sock.userData.centre);
-  const legLocal = geo.surfaceAt(0.32, 0.28, new THREE.Vector3()).sub(sock.userData.centre);
+  const heelLocal = geo.surfaceAt(0.56, SOCK_S.heel + 0.01, new THREE.Vector3()).sub(sock.userData.centre);
+  const legLocal = geo.surfaceAt(0.68, SOCK_S.leg + 0.08, new THREE.Vector3()).sub(sock.userData.centre);
   // the camera looks straight down -z at `camTarget` from `dist`; a world point can be placed at an NDC offset
   function placeAt(world, ndcX, ndcY, dist, aspect) {
     const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * dist, halfW = halfH * aspect;
@@ -183,12 +183,13 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
       const side = small ? 0 : 1;
       // (the sock is centred on itself). The logo side stays toward the camera in every chapter.
       const poses = [
-        { x: 1.25 * side, y: small ? -1.02 : -0.28, ry: -0.32, rx: 0.1, s: small ? 0.76 : 1 },
-        { x: 0, y: 0, ry: 0, rx: 0.04, s: 1 },
-        { x: -0.22 * side, y: small ? 0.5 : -0.24, ry: -0.2, rx: 0.24, s: small ? 0.0001 : 0.7 },
-        { x: -0.3 * side, y: small ? 0.5 : -0.18, ry: 0.12, rx: 0.08, s: small ? 0.0001 : 0.7 },
+        // (ry = π shows the logo side: the foot points left, as in the product mockup; tilt = on tiptoe)
+        { x: 1.45 * side, y: small ? -1.02 : -0.2, ry: Math.PI + 0.16, rx: 0.05, s: small ? 0.76 : 1, tilt: 1 },
+        { x: 0, y: 0, ry: Math.PI, rx: 0.04, s: 1, tilt: 0 },
+        { x: -0.1 * side, y: small ? 0.5 : -0.2, ry: Math.PI + 0.45, rx: 0.2, s: small ? 0.0001 : 0.7, tilt: 1 },
+        { x: -0.2 * side, y: small ? 0.5 : -0.18, ry: Math.PI - 0.1, rx: 0.08, s: small ? 0.0001 : 0.7, tilt: 1 },
         // colour: the logo side faces the camera (the diamond square on, the foot turned a little toward you)
-        { x: small ? 0.1 : -0.32, y: small ? -0.12 : -0.22, ry: -0.3, rx: 0.1, s: small ? 0.8 : 1 }
+        { x: small ? -0.05 : -0.2, y: small ? 0.68 : -0.2, ry: Math.PI + 0.16, rx: 0.05, s: small ? 0.66 : 1, tilt: 1 }
       ];
       const chain = [kEmb, kCush, kRibs, kCol];
       let ps = { ...poses[0] };
@@ -210,6 +211,7 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
       pose.position.set(ps.x, ps.y, 0);
       pose.rotation.set(ps.rx, ps.ry, 0);
       pose.scale.setScalar(ps.s);
+      sock.rotation.z = -TIPTOE_TILT * ps.tilt * (1 - 0.6 * wF);   // up on tiptoe: the leg leans over the toes (less in the logo close-up)
       spin.rotation.y = state.dragOffset + sway;
       pose.updateMatrixWorld(true);
       shadow.position.set(ps.x, -1.75 * ps.s + ps.y, 0); shadow.scale.setScalar(ps.s); shadow.visible = ps.s > 0.05;
@@ -273,6 +275,8 @@ export async function createSockStage(engine, el, { calloutSvg } = {}) {
       if (WT && stitching && WT.signDone && penW) {
         const w = tmp.copy(penW).project(camera);
         WT.lead(rect.left + (w.x * 0.5 + 0.5) * rect.width, rect.top + (-w.y * 0.5 + 0.5) * rect.height);
+        // the thread wears what it stitches: the word's colour, then the diamond's
+        WT.setInk?.(stitch < (WT.tScript || 0.893) ? SOCK_BASES[sock.userData.base].ink : null);
         state.leading = true;
       } else if (WT && state.leading) { WT.release(); state.leading = false; }
 

@@ -50,12 +50,15 @@
   }
 
   /* ---------- state ---------- */
-  const col = { r: 35, g: 66, b: 212 }, colT = { r: 35, g: 66, b: 212 };
+  const col = { r: 18, g: 18, b: 20 }, colT = { r: 11, g: 107, b: 71 };
   // theme preview (?theme=…): start in that accent so the loading signature never flashes blue (values match data.js)
   try {
-    const acc = { emerald: [11, 107, 71], maroon: [122, 31, 51], green: [58, 154, 53] }[new URLSearchParams(location.search).get('theme')];
-    if (acc) { col.r = colT.r = acc[0]; col.g = colT.g = acc[1]; col.b = colT.b = acc[2]; }
+    const acc = { blue: [42, 72, 255], maroon: [122, 31, 51], green: [58, 154, 53] }[new URLSearchParams(location.search).get('theme')];
+    if (acc) { colT.r = acc[0]; colT.g = acc[1]; colT.b = acc[2]; }
   } catch (e) { /* no URL API: keep the default */ }
+  // the thread wears the colour of what it is stitching: `ink` while it writes the word, else the diamond colour (colT)
+  const INK = { r: 18, g: 18, b: 20 };
+  let ink = INK;                // the loading signature starts with the word, which is black
   let mode = 'sign';            // sign → follow (pointer) | lead (someone else drives the needle)
   let leadX = 0, leadY = 0, releaseT = 1, relFromX = 0, relFromY = 0;
   let alpha = 0, alphaT = 1, ring = 0, ringT = 0, label = '', labelA = 0, darkBg = false, manualLabel = false;
@@ -84,10 +87,11 @@
       p.el.style.strokeDashoffset = (p.l * (1 - k) + (k < 1 ? 1 : 0)).toFixed(2);
     }
     if (sigDia && t >= tScript) sigDia.classList.add('is-on');
+    if (mode === 'sign') ink = t >= tScript ? null : INK;      // black for the word, the diamond's colour for the diamond
   }
   function finishSignature() {
     if (signDone) return;
-    signDone = true;
+    signDone = true; ink = null;
     if (sigSvg) drawSignature(1);
     root.classList.add('is-signed');
     if (fine && !reduce) { mode = 'follow'; releaseT = 0; relFromX = tipX; relFromY = tipY; if (!havePointer) alphaT = 0; }
@@ -163,7 +167,8 @@
     const e = 1 - Math.exp(-dt * 10);
     alpha += (alphaT - alpha) * (1 - Math.exp(-dt * 6));
     ring += (ringT - ring) * e; labelA += ((label ? 1 : 0) - labelA) * e;
-    col.r += (colT.r - col.r) * e; col.g += (colT.g - col.g) * e; col.b += (colT.b - col.b) * e;
+    const cT = ink || colT;
+    col.r += (cT.r - col.r) * e; col.g += (cT.g - col.g) * e; col.b += (cT.b - col.b) * e;
     draw(now);
     requestAnimationFrame(frame);
   }
@@ -188,6 +193,9 @@
     const lift = darkBg && lum < 0.35 ? 0.28 : 0;
     // soft shadow
     ctx.save(); ctx.translate(1.2, 2.2); tracePath(); ctx.strokeStyle = 'rgba(0,0,0,0.12)'; ctx.lineWidth = 3.2; ctx.stroke(); ctx.restore();
+    // a white thread on the light page gets a fine dark edge so it never disappears
+    const pale = !darkBg && lum > 0.72;
+    if (pale) { tracePath(); ctx.strokeStyle = 'rgba(20,22,28,0.5)'; ctx.lineWidth = 4; ctx.stroke(); }
     // the thread: body, then twisted-ply highlights
     tracePath(); ctx.strokeStyle = rgba(col, 1, lift); ctx.lineWidth = 2.8; ctx.stroke();
     ctx.save(); ctx.translate(-0.5, -0.6); tracePath();
@@ -217,7 +225,7 @@
     ctx.beginPath(); ctx.ellipse(px[0] + ux * 3.2, py[0] + uy * 3.2, 2.1, 0.7, Math.atan2(uy, ux), 0, Math.PI * 2); ctx.fill();
     // hover ring + context label
     if (ring > 0.02) {
-      ctx.strokeStyle = rgba(col, 0.9 * ring, lift); ctx.lineWidth = 1.4;
+      ctx.strokeStyle = pale ? `rgba(20,22,28,${0.7 * ring})` : rgba(col, 0.9 * ring, lift); ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.arc(tipX, tipY, 6 + 10 * ring, 0, Math.PI * 2); ctx.stroke();
     }
     if (labelA > 0.02 && label) {
@@ -228,7 +236,7 @@
       const lx = tipX + 16, ly = tipY + 22;
       ctx.fillStyle = darkBg ? 'rgba(255,255,255,.92)' : 'rgba(255,255,255,.88)';
       ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx - 9, ly - 13, w + 18, 22, 11) : ctx.rect(lx - 9, ly - 13, w + 18, 22); ctx.fill();
-      ctx.fillStyle = rgba(col, 1, 0); ctx.fillText(txt, lx, ly + 2.5);
+      ctx.fillStyle = lum > 0.6 ? 'rgb(18,18,20)' : rgba(col, 1, 0); ctx.fillText(txt, lx, ly + 2.5);
       ctx.letterSpacing = '0px';
     }
     ctx.globalAlpha = 1;
@@ -259,11 +267,14 @@
     get tScript() { return tScript; },
     /** take the needle: it goes to (x, y) in viewport px until release() */
     lead(x, y) { if (!signDone) return; if (mode !== 'lead') { mode = 'lead'; } leadX = x; leadY = y; alphaT = 1; },
-    release() { if (mode !== 'lead') return; mode = 'follow'; releaseT = 0; relFromX = tipX; relFromY = tipY; if (!(fine && !reduce)) alphaT = 0; },
+    release() { if (mode !== 'lead') return; ink = null; mode = 'follow'; releaseT = 0; relFromX = tipX; relFromY = tipY; if (!(fine && !reduce)) alphaT = 0; },
     get leading() { return mode === 'lead'; },
     /** length of the thread + needle in px (checked by the QA kit) */
     get length() { return (N - 1) * SEG + NEEDLE; },
+    /** the diamond thread colour (what the thread wears unless it is stitching the word) */
     setColour(hex) { Object.assign(colT, hexToRgb(hex)); },
+    /** while stitching the word: the word's colour (black on a white sock, white on a black one); null = diamond colour */
+    setInk(hex) { ink = hex ? hexToRgb(hex) : null; },
     setLabel(t) { manualLabel = t != null; label = t || ''; },
     finish: finishSignature
   };

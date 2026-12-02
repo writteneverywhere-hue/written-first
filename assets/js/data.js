@@ -22,10 +22,10 @@ const THEMES = {
   maroon:  { name: 'White + Maroon',     accent: '#7a1f33', dark: '#5d1626', rgb: '122, 31, 51',  thread: 'black',      gem: '#861b33' },
   green:   { name: 'White + Green',      accent: '#3a9a35', dark: '#2d7a29', rgb: '58, 154, 53',  thread: 'black',      gem: '#3fae3a' }
 };
-export const THEME_NAME = (() => { try { const t = new URLSearchParams(location.search).get('theme'); return THEMES[t] ? t : 'blue'; } catch (e) { return 'blue'; } })();
+export const THEME_NAME = (() => { try { const t = new URLSearchParams(location.search).get('theme'); return THEMES[t] ? t : 'emerald'; } catch (e) { return 'emerald'; } })();   // white + emerald is the brand theme; ?theme= previews the others
 export const THEME = THEMES[THEME_NAME];
 (() => {   // apply the accent before anything paints
-  if (typeof document === 'undefined' || THEME_NAME === 'blue') return;
+  if (typeof document === 'undefined' || THEME_NAME === 'emerald') return;   // (the stylesheet's defaults are emerald)
   const r = document.documentElement; r.dataset.theme = THEME_NAME;
   r.style.setProperty('--blue', THEME.accent); r.style.setProperty('--blue-d', THEME.dark); r.style.setProperty('--accent-rgb', THEME.rgb);
 })();
@@ -33,7 +33,7 @@ export const THEME = THEMES[THEME_NAME];
 export const THREAD_ORDER = ['royal-blue', 'emerald', 'red', 'deep-sapphire', 'gun-metallic', 'classic-white', 'black', 'custom'];
 
 export const SOCK_BASES = {
-  white: { name: 'White', base: '#f2f2ef', ink: '#121214', sheen: '#ffffff', threads: ['royal-blue', 'black', 'emerald', 'red'] },
+  white: { name: 'White', base: '#f2f2ef', ink: '#121214', sheen: '#ffffff', threads: ['emerald', 'royal-blue', 'black', 'red'] },
   black: { name: 'Black', base: '#1b1b1e', ink: '#f2f2ef', sheen: '#5d5d66', threads: ['classic-white', 'red', 'deep-sapphire', 'gun-metallic', 'custom'] }
 };
 export const SOCK_SIZE = 'UK 6–11 · EUR 39–46';

@@ -17,9 +17,36 @@ import { smoothstep } from './engine.js';
 import { SOCK_BASES, THREADS } from '../data.js';
 
 const bump = (x, c, w) => Math.exp(-((x - c) * (x - c)) / (2 * w * w));
-const RIBS = 32;
-const LEG0 = 0.064, LEG1 = 0.452;          // ribbed leg runs between the welt and the ankle (in s)
-export const LOGO = { u: 0.25, s: 0.13, hu: 0.1 };    // embroidery centre (u around, s along) and half-width in u
+const RIBS = 40;
+
+/* Side profile of a sock on an invisible foot standing on tiptoe (as in the product mockup): a straight leg,
+   the heel raised, the foot sloping down to the ball, the toes bent back up to lie flat on the ground
+   (tilt the whole sock TIPTOE_TILT forward and they do). x = forward, y = up. */
+export const TIPTOE_TILT = 0.29;
+const PROFILE = [
+  [0, 2.2], [0, 1.6], [0, 1.05], [0.012, 0.8], [0.06, 0.58], [0.18, 0.39], [0.37, 0.25], [0.6, 0.1], [0.86, -0.01], [1.05, -0.07], [1.22, -0.045], [1.4, 0.03], [1.58, 0.115]
+];
+const CURVE = new THREE.CatmullRomCurve3(PROFILE.map(([x, y]) => new THREE.Vector3(x, y, 0)), false, 'centripetal');
+const sNear = (x, y) => {                       // arc-length fraction of the profile point nearest (x, y)
+  let best = 0, bd = 1e9; const p = new THREE.Vector3();
+  for (let i = 0; i <= 2000; i++) { CURVE.getPointAt(i / 2000, p); const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; best = i / 2000; } }
+  return best;
+};
+/** landmarks along the sock (s: 0 = cuff edge → 1 = toe tip) */
+export const S = {
+  welt: sNear(0, 1.94),         // bottom of the folded cuff
+  ankle: sNear(0, 0.84),        // the line where the leg ribs end
+  heel: sNear(0.1, 0.5),        // the turn of the heel
+  arch: sNear(0.5, 0.14),       // middle of the arch
+  ball: sNear(1.05, -0.07),     // where the toes bend
+  toe: sNear(1.3, -0.01)        // the toe seam
+};
+S.band = S.ankle + 0.022;       // plain band under the ribs
+S.heelEnd = S.heel + 0.085;     // where the heel pocket runs out under the foot
+S.leg = (S.welt + S.ankle) / 2;
+const LEG0 = S.welt, LEG1 = S.ankle;
+// the embroidery sits high on the outer side of the leg; seen from that side the foot points left, as in the mockup
+export const LOGO = { u: 0.75, s: sNear(0, 1.6), hu: 0.1 };    // embroidery centre (u around, s along) and half-width in u
 /** the embroidered diamond is bigger than the drawn logo's (as on the real socks): scale k about the drawn
     diamond's centre c0, moved by (dx, dy) — viewBox units; keep in step with tools/bake_embroidery.py */
 export const EMB_DIA = { k: 2.15, dx: 27, dy: -3, c0: [921.97, 209.66] };
@@ -29,47 +56,57 @@ export const embDiamondPoint = (x, y) => [EMB_DIA.c[0] + (x - EMB_DIA.c0[0]) * E
 
 const geoCache = new Map();                // one geometry per detail level
 
+// the shape formulas are written against fixed landmarks (K): map the real s onto them piecewise
+const K = { welt: 0.064, ankle: 0.457, heel: 0.56, ball: 0.8, toe: 0.893 };
+const KS = [[0, 0], [S.welt, K.welt], [S.ankle, K.ankle], [S.heel, K.heel], [S.ball, K.ball], [1, 1]];
+function toK(s) {
+  for (let i = 1; i < KS.length; i++) if (s <= KS[i][0] || i === KS.length - 1) {
+    const [a0, b0] = KS[i - 1], [a1, b1] = KS[i];
+    return b0 + (b1 - b0) * Math.min(1, Math.max(0, (s - a0) / (a1 - a0)));
+  }
+  return 1;
+}
+
 function radiusAt(s) {
-  let r = 0.34 - 0.09 * smoothstep(0.03, 0.44, s);           // lower calf tapers to the ankle
-  r += 0.011 * (1 - smoothstep(0.05, 0.066, s));             // folded welt is a touch fuller
-  r += 0.018 * bump(s, 0.56, 0.05);                          // heel fullness
-  r += 0.022 * bump(s, 0.8, 0.07);                           // ball of the foot
-  r -= 0.016 * smoothstep(0.84, 0.92, s);
-  const toeK = s > 0.88 ? (s - 0.88) / 0.12 : 0;
-  return r * Math.sqrt(Math.max(0, 1 - toeK * toeK));       // rounded toe cap
+  const k = toK(s);
+  let r = 0.35 - 0.045 * smoothstep(0.1, 0.44, k);           // the leg narrows a little to the ankle
+  r += 0.011 * (1 - smoothstep(K.welt - 0.012, K.welt + 0.008, k));   // the folded cuff is thicker
+  r -= 0.012 * Math.pow(1 - smoothstep(0.0, 0.014, k), 2);   // its top edge rolls in
+  r += 0.012 * bump(k, 0.56, 0.06);                          // heel fullness
+  r -= 0.022 * smoothstep(0.62, 0.74, k);                    // the foot is a little slimmer than the leg
+  r += 0.006 * bump(k, 0.8, 0.08);                           // ball of the foot
+  r -= 0.03 * smoothstep(0.78, 1.0, k);
+  const toeK = k > 0.88 ? (k - 0.88) / 0.12 : 0;
+  return r * Math.pow(Math.max(0, 1 - toeK * toeK), 0.42);   // rounded toe cap
 }
 
 /* The sock as worn on a foot: one cross-section function shared by the mesh and surfaceAt.
    th = 0 is the front (shin, then the top of the foot), π the back (calf, heel, sole), π/2 the outer side. */
 const Zax = new THREE.Vector3(0, 0, 1);
-const heelDir = new THREE.Vector3(-1, -0.9, 0).normalize();
+const heelDir = new THREE.Vector3(-1, -0.42, 0).normalize();
 const _d = new THREE.Vector3(), _dn = new THREE.Vector3();
 function sectionPoint(s, th, P, Nip, out) {
+  const k = toK(s);
   const c = Math.cos(th), sn = Math.sin(th);
-  const foot = smoothstep(0.52, 0.68, s);
-  const instep = smoothstep(0.54, 0.65, s) * (1 - smoothstep(0.66, 0.95, s));
-  const aTop = 1 + 0.22 * instep - 0.5 * smoothstep(0.68, 0.97, s);   // the top of the foot rises to the ankle, thins to the toes
-  const aBot = 1 - 0.28 * foot;                                       // the sole stays flat
-  const b = 1 + 0.1 * foot + 0.05 * bump(s, 0.8, 0.06);               // widest across the ball
+  const foot = smoothstep(0.52, 0.68, k);
+  const instep = smoothstep(0.54, 0.65, k) * (1 - smoothstep(0.66, 0.95, k));
+  const aTop = 1 + 0.08 * instep - 0.4 * smoothstep(0.72, 1.0, k);   // the top of the foot rises to the ankle, thins to the toes
+  const aBot = 1 - 0.14 * foot + 0.03 * bump(k, 0.8, 0.07);           // flat sole, padded under the ball
+  const b = 1 + 0.12 * foot + 0.06 * bump(k, 0.8, 0.06);              // widest across the ball
   _d.copy(Nip).multiplyScalar(c * (c > 0 ? aTop : aBot)).addScaledVector(Zax, sn * b);
   _dn.copy(_d).normalize();
   const back = Math.max(0, -c);
   let rr = radiusAt(s);
-  rr += 0.12 * bump(s, 0.56, 0.045) * Math.pow(Math.max(0, _dn.dot(heelDir)), 2.0);           // heel
-  rr -= 0.03 * foot * Math.pow(Math.max(0, -_dn.y), 3);                                       // flatter sole
-  rr -= 0.032 * bump(s, 0.465, 0.035) * Math.pow(back, 2.5) * (1 - foot);                     // Achilles: the hollow above the heel
-  rr += 0.02 * (bump(s, 0.515, 0.022) * Math.pow(Math.max(0, sn), 8) + bump(s, 0.5, 0.022) * Math.pow(Math.max(0, -sn), 8)); // ankle bones
-  rr += 0.036 * Math.pow(back, 1.5) * smoothstep(0.06, 0.1, s) * (1 - smoothstep(0.12, 0.34, s)); // bottom of the calf under the cuff
+  rr += 0.165 * bump(k, 0.56, 0.066) * Math.pow(Math.max(0, _dn.dot(heelDir)), 1.6);          // heel
+  rr -= 0.012 * bump(k, 0.455, 0.045) * Math.pow(back, 2.5) * (1 - foot);                     // Achilles: the hollow above the heel
+  rr += 0.014 * (bump(k, 0.515, 0.022) * Math.pow(Math.max(0, sn), 8) + bump(k, 0.5, 0.022) * Math.pow(Math.max(0, -sn), 8)); // ankle bones
+  rr += 0.02 * Math.pow(back, 1.5) * smoothstep(0.1, 0.16, k) * (1 - smoothstep(0.2, 0.4, k)); // the calf starts under the cuff
   return out.copy(P).addScaledVector(_d, rr);
 }
 
 export function sockGeometry(detail = 1) {
   if (geoCache.has(detail)) return geoCache.get(detail);
-  // side profile of a sock on an invisible foot: leg → heel corner → flat foot → toe
-  const pts = [
-    [0, 2.2], [0, 1.45], [0.0, 0.74], [0.025, 0.32], [0.15, 0.04], [0.5, -0.09], [0.95, -0.11], [1.32, -0.085], [1.56, -0.03]
-  ].map(([x, y]) => new THREE.Vector3(x, y, 0));
-  const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  const curve = CURVE;
   const along = Math.round(260 * detail), around = Math.round(RIBS * 4 * detail);
   const L = curve.getLength();
 
@@ -93,9 +130,9 @@ export function sockGeometry(detail = 1) {
       // the smooth surface drives the shading; the ribbed one only shapes the silhouette
       sectionPoint(s, th, P, Nip, sp);
       smooth[k] = sp.x; smooth[k + 1] = sp.y; smooth[k + 2] = sp.z;
-      const rib01 = Math.pow(0.5 + 0.5 * Math.cos(th * RIBS), 1.6);
+      const rib01 = smoothstep(0.06, 0.5, 0.5 + 0.5 * Math.cos(th * RIBS));
       off.copy(sp).sub(P); const rr = off.length();
-      if (rr > 1e-6) off.multiplyScalar((rr + rib * 0.009 * (rib01 - 0.5)) / rr);
+      void rib; void rib01; void rr;   // (the ribs are shading only: fine ribs in the mesh alias into dots at a distance)
       pos[k++] = P.x + off.x; pos[k++] = P.y + off.y; pos[k++] = P.z + off.z;
       uv[q++] = j / around; uv[q++] = 1 - s;
     }
@@ -127,7 +164,7 @@ export function sockGeometry(detail = 1) {
   const col = new Float32Array(N * 3);
   for (let i = 0; i <= along; i++) {
     const s = i / along;
-    const lit = 0.07 + 0.36 * Math.exp(-s / 0.022) + 0.3 * Math.exp(-s / 0.075);
+    const lit = 0.07 + 0.36 * Math.exp(-s / 0.03) + 0.3 * Math.exp(-s / 0.1);
     for (let j = 0; j <= around; j++) { const c = (i * (around + 1) + j) * 3; col[c] = col[c + 1] = col[c + 2] = lit; }
   }
   const g = new THREE.BufferGeometry();
@@ -157,7 +194,7 @@ export function sockGeometry(detail = 1) {
     return { u: lr.u + (0.5 - lpx) * 2 * lr.hu, s: lr.s - (lpy - 0.5) * 2 * lr.hs };
   }
   const out = {
-    detail, geometry: g, curve, length: L, circumference: 2 * Math.PI * 0.305,
+    detail, geometry: g, curve, length: L, circumference: 2 * Math.PI * 0.33, S,
     logoU: LOGO.u, logoRect: new THREE.Vector4(LOGO.u, LOGO.s, LOGO.hu, logoHs),
     topRadius: radiusAt(0) + 0.002, topPoint: curve.getPointAt(0), topTangent: curve.getTangentAt(0),
     surfaceAt, logoToUS
@@ -187,6 +224,7 @@ function embroideryMaps() {
 }
 
 /* ---------------- procedural knit shader ---------------- */
+const f = (x) => x.toFixed(4);
 const FRAG_HEAD = /* glsl */`
 uniform vec3 uBaseA; uniform vec3 uBaseB;
 uniform vec3 uInkA; uniform vec3 uInkB;
@@ -224,35 +262,54 @@ float sk_knit(vec2 p){
   return l * l * (3.0 - 2.0 * l);
 }
 struct SockF { float h; float rib; float leg; float knit; float terry; float hole; float mesh; float seam; vec3 em; float vis; vec2 lp; float inside; };
-SockF sockFields(vec2 uv, vec2 fade){
+SockF sockFields(vec2 uv, vec3 fade){
   SockF f;
   float u = uv.x, s = 1.0 - uv.y;
-  f.leg = sk_band(s, ${LEG0.toFixed(3)}, ${LEG1.toFixed(3)}, 0.006);
-  float welt = 1.0 - smoothstep(0.054, 0.064, s);
-  f.rib = pow(0.5 + 0.5 * cos(6.2831853 * ${RIBS.toFixed(1)} * u), 1.6);
-  float h = 0.0105 * f.rib * f.leg;
-  h += 0.0035 * (0.5 + 0.5 * cos(6.2831853 * 96.0 * u)) * welt;
-  // grooves: under the welt, the ankle line, and the toe linking seam across the top of the toes
-  float sw = 1.0 - smoothstep(0.0, 0.0035, abs(s - 0.0625));
-  float sa = (1.0 - smoothstep(0.0, 0.0025, abs(s - 0.457))) * 0.8;
-  float st = (1.0 - smoothstep(0.0, 0.0022, abs(s - 0.893))) * (1.0 - smoothstep(0.2, 0.26, sk_ud(u, 0.0)));
-  f.seam = max(max(sw, sa), st);
-  h -= 0.005 * f.seam;
-  // knit stitches: 192 wales around (six per rib), fine rows
-  f.knit = sk_knit(vec2(u * 192.0, s * uL / 0.0072));
-  h += 0.00055 * f.knit * fade.x;
-  // terry cushioning: heel cup, sole, toe
-  float heel = sk_band(s, 0.485, 0.635, 0.012) * (1.0 - smoothstep(0.16, 0.2, sk_ud(u, 0.5)));
-  float sole = sk_band(s, 0.6, 0.9, 0.015) * (1.0 - smoothstep(0.13, 0.17, sk_ud(u, 0.5)));
-  float toe = smoothstep(0.886, 0.9, s);
-  f.terry = max(max(heel, sole), toe);
-  h += 0.0011 * f.terry * sk_noise(vec2(u * 320.0, s * uL * 170.0), 320.0) * fade.y;
-  // instep mesh panel: staggered rows of tiny holes on top of the foot
-  f.mesh = sk_band(s, 0.6, 0.865, 0.01) * (1.0 - smoothstep(0.12, 0.15, sk_ud(u, 0.0)));
-  vec2 mp = vec2(u * 140.0, s * uL / 0.0135);
+  float front = sk_ud(u, 0.0), backd = sk_ud(u, 0.5);        // distance around from the front / the back (0 … 0.5)
+  float welt = 1.0 - smoothstep(${f(S.welt - 0.004)}, ${f(S.welt + 0.002)}, s);
+  float legz = sk_band(s, ${f(S.welt)}, ${f(S.ankle)}, 0.003);
+  // the heel pocket: a gore that runs from the front of the ankle down and back under the heel
+  float gk = clamp((s - ${f(S.band)}) / ${f(S.heelEnd - S.band)}, 0.0, 1.0);
+  float gw = mix(0.36, 0.05, pow(gk, 0.8));                  // half-width of the pocket around the back
+  float inFoot = smoothstep(${f(S.band - 0.003)}, ${f(S.band + 0.003)}, s);
+  float pocket = inFoot * (1.0 - smoothstep(${f(S.heelEnd - 0.006)}, ${f(S.heelEnd)}, s)) * (1.0 - smoothstep(gw - 0.004, gw + 0.004, backd));
+  float gore = inFoot * (1.0 - smoothstep(${f(S.heelEnd - 0.004)}, ${f(S.heelEnd + 0.004)}, s)) * (1.0 - smoothstep(0.0, 0.006, abs(backd - gw)));
+  // mesh: the top of the foot from the ankle to the toes, wide at the ankle where it meets the gore
+  float mw = max(0.135, (0.5 - gw - 0.035) * (1.0 - smoothstep(${f(S.heel)}, ${f(S.heelEnd)}, s)));
+  float meshz = inFoot * (1.0 - smoothstep(${f(S.toe - 0.03)}, ${f(S.toe - 0.018)}, s)) * (1.0 - smoothstep(mw - 0.006, mw + 0.006, front)) * (1.0 - pocket);
+  float toez = smoothstep(${f(S.toe - 0.004)}, ${f(S.toe + 0.004)}, s);
+  // the arch band: ribbed like the leg, round the sides and under the foot
+  float archz = inFoot * (1.0 - smoothstep(${f(S.ball - 0.05)}, ${f(S.ball - 0.03)}, s)) * (1.0 - pocket) * smoothstep(mw + 0.004, mw + 0.02, front);
+  f.leg = max(legz, archz);
+  float ribc = 0.5 + 0.5 * cos(6.2831853 * ${RIBS.toFixed(1)} * u);
+  // broad flat ribs with a narrow groove between; the groove is filtered to the pixel so it never breaks into dashes
+  float gd = abs(fract(${RIBS.toFixed(1)} * u) - 0.5);
+  float rw = max(0.035, fade.z * 0.9);
+  float fz = smoothstep(0.1, 0.34, fade.z);
+  f.rib = mix(smoothstep(0.07 - rw, 0.07 + rw, gd), 0.86, fz);
+  float h = 0.0036 * f.rib * legz + 0.003 * f.rib * archz;
+  h += 0.003 * mix(smoothstep(0.0, 0.5, ribc), 0.7, fz) * welt;   // the cuff: the same ribs, softer
+  // grooves: under the cuff, the ankle line and the band under it, the gore, the toe linking seam, the mesh's edge
+  float sw = 1.0 - smoothstep(0.0, 0.004, abs(s - ${f(S.welt)}));
+  float sa = max(0.8 * (1.0 - smoothstep(0.0, 0.0022, abs(s - ${f(S.ankle)}))), 0.45 * (1.0 - smoothstep(0.0, 0.0018, abs(s - ${f(S.band)}))));
+  float st = (1.0 - smoothstep(0.0, 0.0022, abs(s - ${f(S.toe)}))) * (1.0 - smoothstep(0.3, 0.36, front));
+  float sm = inFoot * (1.0 - toez) * (1.0 - smoothstep(0.0, 0.0035, abs(front - mw))) * (1.0 - pocket) * 0.6;
+  f.seam = max(max(max(sw, sa), max(st, gore * 0.45)), sm);
+  h -= 0.0042 * f.seam;
+  // knit stitches: six wales per rib, fine rows
+  f.knit = sk_knit(vec2(u * ${(RIBS * 6).toFixed(1)}, s * uL / 0.0062));
+  h += 0.00045 * f.knit * fade.x;
+  // terry cushioning: the heel pocket, the sole under the ball, the toe
+  float sole = sk_band(s, ${f(S.heelEnd)}, ${f(S.toe)}, 0.012) * (1.0 - smoothstep(0.1, 0.14, backd)) * (1.0 - archz);
+  f.terry = max(max(pocket, sole), toez);
+  h += 0.00025 * f.terry * sk_noise(vec2(u * 320.0, s * uL * 170.0), 320.0) * fade.y;
+  h += 0.0012 * pocket;
+  // mesh: staggered rows of tiny holes; a single row of them follows the gore
+  f.mesh = max(meshz, gore * 0.9);
+  vec2 mp = vec2(u * ${(RIBS * 4).toFixed(1)}, s * uL / 0.0115);
   mp.x += 0.5 * mod(floor(mp.y), 2.0);
-  f.hole = 1.0 - smoothstep(0.16, 0.3, length(fract(mp) - 0.5));
-  h -= 0.0035 * f.hole * f.mesh * fade.y;
+  f.hole = 1.0 - smoothstep(0.2, 0.36, length(fract(mp) - 0.5));
+  h -= 0.003 * f.hole * f.mesh * fade.y;
   // embroidery (stitched up to uStitch in needle order)
   vec2 lp = vec2(0.5 - (u - uLogoRect.x) / (2.0 * uLogoRect.z), 0.5 - (s - uLogoRect.y) / (2.0 * uLogoRect.w));
   float inside = step(0.0, lp.x) * step(lp.x, 1.0) * step(0.0, lp.y) * step(lp.y, 1.0);
@@ -268,7 +325,8 @@ SockF sockFields(vec2 uv, vec2 fade){
 
 const FRAG_MAP = /* glsl */`
 float sk_dv = length(vec2(dFdx(vSockUv.y), dFdy(vSockUv.y))) * uL;     // physical length per pixel
-vec2 sk_fade = vec2(1.0 - smoothstep(0.2, 0.45, sk_dv / 0.0072), 1.0 - smoothstep(0.2, 0.5, sk_dv / 0.0135));
+float sk_du = min(length(vec2(dFdx(vSockUv.x), dFdy(vSockUv.x))), 0.02) * ${RIBS.toFixed(1)};   // rib periods per pixel
+vec3 sk_fade = vec3(1.0 - smoothstep(0.2, 0.45, sk_dv / 0.0072), 1.0 - smoothstep(0.2, 0.5, max(sk_dv / 0.0115, sk_du * 4.0)), sk_du);
 SockF sk = sockFields(vSockUv, sk_fade);
 float sk_s = 1.0 - vSockUv.y;
 float sk_front = sk_s + 0.012 * sin(vSockUv.x * 6.2831853 * 3.0 + sk_s * 31.0) + 0.006 * sin(vSockUv.x * 6.2831853 * 7.0 - sk_s * 17.0);
@@ -280,16 +338,16 @@ float sk_dark = mix(uDarkA, uDarkB, sk_new);
 float sk_flat = 1.0 - smoothstep(0.5, 1.0, sk.vis);
 vec3 sk_en = texture2D(uEmbN, sk.lp).xyz * 2.0 - 1.0;   // embroidery normal (image space)
 float sk_ao = 1.0;
-sk_ao *= 1.0 - mix(0.3, 0.5, sk_dark) * (1.0 - sk.rib) * sk.leg * sk_flat;
+sk_ao *= 1.0 - mix(0.1, 0.4, sk_dark) * (1.0 - sk.rib) * sk.leg * sk_flat;
 // (far away the stitches average out to a soft tone instead of vanishing, so the knit never reads as plastic)
 sk_ao *= 1.0 - mix(0.06, 0.22, sk_dark) * mix(0.55, 1.0 - sk.knit, sk_fade.x) * sk_flat;
-sk_ao *= 1.0 - mix(0.08, 0.5 * sk.hole, sk_fade.y) * sk.mesh * sk_flat;
-sk_ao *= 1.0 - 0.28 * sk.seam;
+sk_ao *= 1.0 - mix(0.17, 0.75 * sk.hole, sk_fade.y) * sk.mesh * sk_flat;
+sk_ao *= 1.0 - 0.22 * sk.seam;
 vec4 sk_ed = mix(vec4(0.5, 0.5, 0.5, 1.0), texture2D(uEmbD, sk.lp), sk.inside);   // thread direction, brightness, occlusion
 float sk_doneNear = (1.0 - smoothstep(uStitch - 0.004, uStitch + 0.004, sk.em.b)) * sk.inside;
 float sk_occ = mix(1.0, sk_ed.a, sk_doneNear);
 vec3 sk_col = sk_base * sk_ao * sk_occ;
-sk_col = mix(sk_col, sk_col * mix(0.9, 1.3, sk_dark), sk.terry);
+sk_col = mix(sk_col, sk_col * mix(0.975, 1.2, sk_dark), sk.terry);
 float sk_done = 1.0 - smoothstep(uStitch - 0.004, uStitch + 0.004, sk.em.b);
 float sk_cav = 0.62 + 0.38 * smoothstep(0.55, 1.0, sk_en.z);           // threads darken where they dive
 float sk_edge = mix(0.6, 1.0, smoothstep(0.35, 0.95, max(sk.em.r, sk.em.g)));   // thread dives into the knit at its edge
@@ -299,7 +357,7 @@ diffuseColor.rgb = sk_col;
 float sk_emb = sk.vis;
 // the stitching front glows in the thread colour while the needle works
 float sk_front_st = (1.0 - smoothstep(0.0, 0.012, abs(sk.em.b - uStitch))) * max(sk.em.r, sk.em.g) * step(uStitch, 0.999) * step(0.001, uStitch);
-totalEmissiveRadiance += (uThreadB * 1.6 + 0.08) * sk_front_st;
+totalEmissiveRadiance += (mix(sk_ink, uThreadB, step(sk.em.r, sk.em.g)) * 1.6 + 0.08) * sk_front_st;
 float sk_line = (1.0 - smoothstep(0.0, 0.02, abs(sk_front - uSweep))) * step(-0.05, uSweep) * step(uSweep, 1.05);
 totalEmissiveRadiance += (uThreadB + 0.15) * sk_line * 2.2;
 `;
@@ -386,7 +444,7 @@ export async function sockMaterial(baseKey, threadKey, geo) {
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_SHEEN\nmaterial.sheenColor *= 1.0 - 0.9 * sk_emb;\n#endif')
       .replace('#include <opaque_fragment>', FRAG_SATIN + '#include <opaque_fragment>');
   };
-  mat.customProgramCacheKey = () => 'written-knit-v4';
+  mat.customProgramCacheKey = () => 'written-knit-v7';
   mat.userData.uniforms = uniforms;
   return mat;
 }

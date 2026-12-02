@@ -118,6 +118,7 @@ export function initShop({ lock, unlock } = {}) {
     if (dot) {
       const card = dot.closest('.card'), p = byId(dot.dataset.card), t = dot.dataset.thread;
       cardState[p.id] = t;
+      window.WrittenThread?.setColour(THREADS[t].hex);     // the thread takes every diamond colour you pick
       $$('.card__dots button', card).forEach(b => { const on = b === dot; b.classList.toggle('is-active', on); b.setAttribute('aria-checked', on); });
       const im = imagesFor(p, t);
       const main = $('.card__main', card), alt = $('.card__alt', card);

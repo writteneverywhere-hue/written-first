@@ -31,13 +31,14 @@ export async function createHero(engine, el) {
 
   // floating socks, shaped as worn (the leg is invisible, like the product shots) and posed with the logo side
   // to the viewer, each with a different diamond colour; they sway rather than spin so the logo stays readable.
+  // r = [rx, ry, rz]: ry ≈ π shows the logo side (foot to the left, as in the product mockup); rz ≈ -0.29 is on tiptoe.
   // Placed in screen terms so every aspect gets the same composition: n = [x, y] across the view (-1…1) at depth z,
   // f = the sock's height as a fraction of the view's height. p/m = desktop / phone.
   const sockSpots = [
-    { p: { n: [-0.71, 0.02], z: -0.6, f: 0.35 }, m: { n: [-0.6, 0.52], z: -1.4, f: 0.14 }, r: [0.06, 0.12, -0.26], d: 0.8, b: 'white', t: THEME.thread },
-    { p: { n: [0.75, -0.1], z: 0.2, f: 0.33 }, m: { n: [0.56, -0.13], z: -0.8, f: 0.19 }, r: [0.04, -0.12, 0.2], d: 1.0, b: 'black', t: 'classic-white' },
-    { p: { n: [-0.45, 0.47], z: -3.4, f: 0.2 }, m: { n: [-0.6, -0.16], z: -2.6, f: 0.14 }, r: [0.1, 0.1, 0.45], d: 0.5, b: 'white', t: 'emerald' },
-    { p: { n: [0.5, 0.48], z: -3.0, f: 0.21 }, m: { n: [0.6, 0.53], z: -3.2, f: 0.13 }, r: [0.12, -0.1, -0.42], d: 0.6, b: 'white', t: 'red' }
+    { p: { n: [-0.77, 0.0], z: -0.6, f: 0.32 }, m: { n: [-0.6, 0.52], z: -1.4, f: 0.14 }, r: [0.05, Math.PI + 0.2, -0.29], d: 0.8, b: 'white', t: THEME.thread },
+    { p: { n: [0.77, -0.1], z: 0.2, f: 0.32 }, m: { n: [0.56, -0.13], z: -0.8, f: 0.19 }, r: [0.04, Math.PI - 0.18, -0.22], d: 1.0, b: 'black', t: 'classic-white' },
+    { p: { n: [-0.5, 0.52], z: -3.4, f: 0.19 }, m: { n: [-0.6, -0.16], z: -2.6, f: 0.14 }, r: [0.1, Math.PI + 0.12, -0.62], d: 0.5, b: 'white', t: 'emerald' },
+    { p: { n: [0.5, 0.48], z: -3.0, f: 0.21 }, m: { n: [0.6, 0.53], z: -3.2, f: 0.13 }, r: [0.1, Math.PI - 0.12, 0.08], d: 0.6, b: 'white', t: 'red' }
   ];
   // never two of the same diamond colour (the theme's thread may already be one of the others)
   const used = new Set();

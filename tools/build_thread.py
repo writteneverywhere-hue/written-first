@@ -19,7 +19,7 @@ js = src.replace('/*PEN*/null', json.dumps(pen_min['pen'], separators=(',', ':')
 
 svg = (ROOT / 'assets' / 'logo-diamond.svg').read_text()
 script_d = re.search(r'<path fill="currentColor" fill-rule="evenodd" d="([^"]+)"', svg).group(1)
-dia_d = re.search(r'<path class="dia" fill="#1f3fd1" d="([^"]+)"', svg).group(1)
+dia_d = re.search(r'<path class="dia" fill="#0b6b47" d="([^"]+)"', svg).group(1)
 paths = ''.join(
     f'<path d="{s["d"]}" data-l="{s["len"]}" data-t0="{s["t0"]}" data-t1="{s["t1"]}" style="--l:{s["len"]};--w:{s["w"]}"/>'
     for s in pen_full['strokes'])

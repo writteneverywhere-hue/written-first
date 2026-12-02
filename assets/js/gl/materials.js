@@ -182,9 +182,9 @@ export function satinNormal(repeat = 0.12) {
 
 /** Load the brand logo (script + diamond) as an <img> with chosen ink + diamond colours. */
 let logoSrc = null;
-export async function logoImage(ink = '#111111', dia = '#1f3fd1') {
+export async function logoImage(ink = '#111111', dia = '#0b6b47') {
   if (!logoSrc) logoSrc = await (await fetch(new URL('../../logo-diamond.svg', import.meta.url))).text();
-  let svg = logoSrc.replace('fill="currentColor"', `fill="${ink}"`).replace('fill="#1f3fd1"', `fill="${dia}"`);
+  let svg = logoSrc.replace('fill="currentColor"', `fill="${ink}"`).replace('fill="#0b6b47"', `fill="${dia}"`);
   const vb = (svg.match(/viewBox="([^"]+)"/) || [])[1].split(/\s+/).map(Number);
   const w = 1800, h = Math.round(w * vb[3] / vb[2]);
   svg = svg.replace('<svg ', `<svg width="${w}" height="${h}" `);
