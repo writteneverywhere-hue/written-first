@@ -38,7 +38,7 @@ The thread wears the colour of what it stitches: black while it writes the word 
 - Boxers are off this page for now (they'll get their own page). Their mockups stay in `assets/img/boxer/` and the photo viewer with the magnifier lens in `assets/js/gl/photoStage.js`, ready to reuse.
 - To use a real 3D product model later: drop a `.glb` in `assets/models/` — `GLTFLoader` is already vendored.
 
-`hero-demo/` is a standalone hero concept at `/hero-demo`: the product photo weaves itself in thread by thread (one WebGL shader, no three.js), then the signature stitches in. It shares nothing with the main page, so it can be changed or deleted on its own.
+`hero-demo/` is a hero concept at `/hero-demo` (not linked from the main page): the product photo weaves itself in thread by thread (one WebGL shader, no three.js), then a needle and thread embroider the signature in stitch order. The embroidery is drawn from the same baked maps as the 3D sock (`assets/img/emb-*.webp`) and the needle follows the same pen path as the loading signature (`tools/emb/pen.min.json`, inlined in the page), so the logo stays sharp at any screen density. Thread colours match `assets/js/data.js`.
 
 `dev/` holds a debug page and is excluded from deploys (`.vercelignore`).
 
