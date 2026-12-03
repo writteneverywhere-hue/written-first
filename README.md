@@ -40,6 +40,8 @@ The thread wears the colour of what it stitches: black while it writes the word 
 
 `hero-demo/` is a hero concept at `/hero-demo` (not linked from the main page): the product photo weaves itself in thread by thread (one WebGL shader, no three.js), then a needle and thread embroider the signature in stitch order. The embroidery is drawn from the same baked maps as the 3D sock (`assets/img/emb-*.webp`) and the needle follows the same pen path as the loading signature (`tools/emb/pen.min.json`, inlined in the page), so the logo stays sharp at any screen density. Thread colours match `assets/js/data.js`.
 
+`hero-demo-2/` is a second hero concept at `/hero-demo-2`, a separate page with its own copies of the images: two knitting needles appear and knit the sock from toe to cuff (stitches on the needles, a strand to a ball of yarn, fresh stitches settling into the product photo), then the same needle and thread as in `hero-demo/` embroider the signature. The needles, loops and yarn are drawn on a 2D canvas over the WebGL sock.
+
 `dev/` holds a debug page and is excluded from deploys (`.vercelignore`).
 
 ## QA
