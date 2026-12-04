@@ -177,12 +177,15 @@ void main(){
   // the stage can move in on the logo: uFocus (image px) is drawn at uView.xy, magnified uView.z
   vec2 sp=vUv*SZ, p=uFocus+(sp-uView.xy)/uView.z;
   // inside the hoop the knit is pulled tight
-  vec2 hv=p-uHoopC.xy; float hr=length(hv)/uHoopC.z; p=uHoopC.xy+hv*(1.-.07*uHoop*max(0.,1.-hr*hr));
+  vec2 hv=p-uHoopC.xy; float hr=length(hv)/uHoopC.z; p=uHoopC.xy+hv*(hr<1.?1.-.17*uHoop*(1.-hr*hr):1.+.055*uHoop*exp(-(hr-1.)*3.2));   // ribs spread apart inside; outside, the knit is dragged toward the ring
   vec2 uv=p/SZ;
   vec3 photo=texture(uA,uv).rgb;
   vec3 m=texture(uMask,uv).rgb;
   // the sock before any embroidery: each rib carried through where the logo will go
   vec3 fabric=mix(photo,texture(uBlank,(p-vec2(423.,247.))/vec2(231.,155.)).rgb,m.b);
+  // pulled taut, the ribs flatten
+  vec2 fx=vec2(7./SZ.x,0.); vec3 flat_=(texture(uA,uv+fx).rgb+texture(uA,uv-fx).rgb+texture(uA,uv+fx*2.2).rgb+texture(uA,uv-fx*2.2).rgb)*.25;
+  fabric=mix(fabric,flat_*1.012,.45*clamp(uHoop,0.,1.)*max(0.,1.-hr*hr)*(1.-m.b));
   // embroidery from the site's baked stitch maps, laid down in needle order up to uStitch
   vec2 lp=(uP2E*vec3(p,1.)).xy;
   float inside=step(0.,lp.x)*step(lp.x,1.)*step(0.,lp.y)*step(lp.y,1.);
@@ -327,7 +330,7 @@ function resize(){
 function drawGL(time){
   gl.uniform1f(U.uFront,st.front); gl.uniform1f(U.uTime,time); gl.uniform1f(U.uStitch,st.stitch); gl.uniform1f(U.uDone,st.done); gl.uniform1f(U.uSw,st.sw);
   gl.uniform3fv(U.uDiaA,lin(diaA)); gl.uniform3fv(U.uDiaB,lin(diaB));
-  var vw=viewNow(); loomText.parentNode.style.setProperty('--pk',view.k.toFixed(3)); gl.uniform3f(U.uView,vw.x,vw.y,vw.z); gl.uniform1f(U.uGlow,glow); gl.uniform1f(U.uFar,1-view.k); gl.uniform1f(U.uLie,view.k); gl.uniform1f(U.uHoop,hoop.c); pose();
+  var vw=viewNow(); loomText.parentNode.style.setProperty('--pk',view.k.toFixed(3)); gl.uniform3f(U.uView,vw.x,vw.y,vw.z); gl.uniform1f(U.uGlow,glow); gl.uniform1f(U.uFar,1-view.k); gl.uniform1f(U.uLie,view.k); gl.uniform1f(U.uHoop,hoop.s); pose();
   gl.uniform1f(U.uProg,Math.min(1,Math.max(0,(st.front-F0)/(F1-F0)))); gl.uniform1f(U.uPx,scalePx); gl.uniform1f(U.uP,pitch);
   gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
@@ -440,7 +443,10 @@ function stitchPoint(pe,ts){
 
 /* ---------- concepts 5 and 6: the sock lies down, a hoop clamps the logo area, a machine stitches inside it ---------- */
 var hoopc=document.getElementById('hoopc'), hctx=hoopc.getContext('2d'), machc=document.getElementById('machc'), mctx=machc.getContext('2d'), mark=document.getElementById('mark');
-var hoop={a:0,c:0}, HOOP_R=D.hoopR;
+var hoop={a:0,c:0,s:0,tn:0}, HOOP_R=D.hoopR;
+// the pull: the knit is drawn tight, overshoots a touch and settles; on release it snaps back
+function pull(x){ if(x<=0) return 0; if(x>=1) return 1; var c1=2.2,c3=c1+1; return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2); }
+function snap(x){ if(x<=0) return 0; if(x>=1) return 1; return 1-Math.cos(x*Math.PI*2.5)*Math.pow(1-x,2); }
 function img2stage(ix,iy){ var v=viewNow(), s=cssW/1122; return [(v.x+(ix-FOCUS[0])*v.z)*s,(v.y+(iy-FOCUS[1])*v.z)*s]; }
 // the pose: lying flat seen from above, or lying flat seen from a low side angle
 function pose(){
@@ -468,6 +474,10 @@ function drawHoop(){
   c.strokeStyle='rgba(255,255,255,.34)'; c.lineWidth=1.2*k; c.beginPath(); c.arc(cx,cy,r+w*.95,Math.PI*1.05,Math.PI*1.6); c.stroke();
   c.strokeStyle='rgba(3,40,26,.55)'; c.lineWidth=1.4*k; c.beginPath(); c.arc(cx,cy,r+w*.55,0,Math.PI*2); c.stroke();          // the split between inner and outer ring
   c.strokeStyle='rgba(20,15,40,.25)'; c.lineWidth=2.2*k; c.beginPath(); c.arc(cx,cy,r-w*.15,0,Math.PI*2); c.stroke();          // where the ring bites the fabric
+  // while the knit is being pulled, short tension marks flick outward just inside the ring
+  var ten=hoop.tn||0;
+  if(ten>.02&&hoop.c>.5){ c.strokeStyle='rgba(60,56,78,'+Math.min(.5,ten*.5).toFixed(3)+')'; c.lineWidth=1.3*k; c.lineCap='round';
+    for(var i=0;i<22;i++){ var a2=i/22*Math.PI*2+.14, r0=r*(.80+.05*(i%3)), r1=r*.955; c.beginPath(); c.moveTo(cx+Math.cos(a2)*r0,cy+Math.sin(a2)*r0); c.lineTo(cx+Math.cos(a2)*r1,cy+Math.sin(a2)*r1); c.stroke(); } }
   // the clamp block and its screw, where the arm meets the ring
   c.save(); c.translate(bx,by); c.rotate(ang);
   c.fillStyle='#064a31'; c.beginPath(); c.roundRect(-w*.9,-13*k,w*3.2,26*k,4*k); c.fill();
@@ -523,7 +533,7 @@ function drawSide(){
 
 /* ---------- timeline ---------- */
 var WEAVE=5.6, F0=-90, F1=S_END+DM+DD+190;
-var DONE_AT=5.4, ZIN_AT=5.7, ZIN=1.3, HOOP_AT=7.0, EMB_AT=9.0, S_DUR=MACHINE?4.6:5.6, GAP=.6, D_DUR=MACHINE?3.6:4.4, EMB_LEN=S_DUR+GAP+D_DUR, IN=0.8, OUT=0.9, REL_AT=EMB_AT+EMB_LEN+0.7, ZOUT_AT=REL_AT+1.0, ZOUT=1.5, END=ZOUT_AT+ZOUT;
+var DONE_AT=5.4, ZIN_AT=5.7, ZIN=1.3, HOOP_AT=7.0, STR_AT=8.35, EMB_AT=10.3, S_DUR=MACHINE?4.6:5.6, GAP=.6, D_DUR=MACHINE?3.6:4.4, EMB_LEN=S_DUR+GAP+D_DUR, IN=0.8, OUT=0.9, REL_AT=EMB_AT+EMB_LEN+0.7, ZOUT_AT=REL_AT+1.0, ZOUT=1.5, END=ZOUT_AT+ZOUT;
 var RATE=17;   // machine punches a second
 var SW_LEN=D_DUR, swT0=0;
 function rowsTotal(){ return Math.round(S_END/pitch); }
@@ -536,14 +546,15 @@ function frame(now){
     st.front=F0+(F1-F0)*k;
     st.done=ease((t-DONE_AT)/0.4);
     view.k=ease((t-ZIN_AT)/ZIN)*(1-ease((t-ZOUT_AT)/ZOUT));
-    hoop.a=ease((t-HOOP_AT)/.9)*(1-ease((t-REL_AT-.25)/.75)); hoop.c=ease((t-HOOP_AT-.8)/.5)*(1-ease((t-REL_AT)/.35));
+    hoop.a=ease((t-HOOP_AT)/.9)*(1-ease((t-REL_AT-.25)/.75)); hoop.c=ease((t-HOOP_AT-.8)/.5)*(1-ease((t-REL_AT)/.35)); hoop.s=pull((t-STR_AT)/1.05)*(1-snap((t-REL_AT)/.5)); hoop.tn=Math.sin(Math.PI*Math.min(1,Math.max(0,(t-STR_AT)/.9)));
     if(st.done>=1) setHi(true);
     var e=(t-EMB_AT)/EMB_LEN;
     st.stitch=e<=0?0:e>=1?1.02:pace(e);
     var row=Math.min(rowsTotal(),Math.max(0,Math.round(st.front/pitch)));
     if(t<ZIN_AT){ loomText.textContent='Weaving row '+row+' of '+rowsTotal(); bar.style.setProperty('--p',(row/rowsTotal()).toFixed(3)); }
     else if(t<HOOP_AT){ loomText.textContent='Laying the sock flat'; bar.style.setProperty('--p','1'); }
-    else if(t<EMB_AT-IN){ loomText.textContent='Hooping the logo area'; bar.style.setProperty('--p','0'); }
+    else if(t<STR_AT){ loomText.textContent='Hooping the logo area'; bar.style.setProperty('--p','0'); }
+    else if(t<EMB_AT-IN){ loomText.textContent='Stretching the fabric'; bar.style.setProperty('--p',Math.min(1,(t-STR_AT)/1.05).toFixed(3)); }
     else { loomText.textContent='Embroidering the signature'; bar.style.setProperty('--p',Math.max(0,Math.min(1,e)).toFixed(3)); }
     // the needle: flies in, follows the pen, flies off
     glow=(e>0&&e<1)?(MACHINE?.4:0):0; if(!(e>0&&e<1)) mach.lift=0;
@@ -563,14 +574,14 @@ function frame(now){
     var q=(now-swT0)/1000, s=(q-0.8)/SW_LEN, ps=D.tScript+(1-D.tScript)*Math.max(0,Math.min(1,s)), sp2=toStage(penAt(Math.max(ps,D.tScript+.0005)));
     st.sw=s<=0?0:s>=1?1.02:ps;
     view.k=ease(q/0.8)*(1-ease((q-0.8-SW_LEN-0.4)/1.0));
-    hoop.a=ease((q-.3)/.45)*(1-ease((q-0.8-SW_LEN-.05)/.4)); hoop.c=ease((q-.5)/.3)*(1-ease((q-0.8-SW_LEN)/.3)); glow=(s>0&&s<1)?(MACHINE?.4:0):0; if(!(s>0&&s<1)) mach.lift=0;
+    hoop.a=ease((q-.3)/.45)*(1-ease((q-0.8-SW_LEN-.05)/.4)); hoop.c=ease((q-.5)/.3)*(1-ease((q-0.8-SW_LEN)/.3)); hoop.s=hoop.c; hoop.tn=Math.sin(Math.PI*Math.min(1,Math.max(0,(q-.5)/.45))); glow=(s>0&&s<1)?(MACHINE?.4:0):0; if(!(s>0&&s<1)) mach.lift=0;
     colT=rgb(diaB);
     if(!roped||nAlphaT===0&&nAlpha<.02){ var a1=awayFrom(sp2); placeRope(a1.x,a1.y); }
     if(q<0.8){ lead(sp2,(q-0.3)/0.5); nAlphaT=q>0.3?1:0; }
     else if(s<1){ var ms2=stitchPoint(Math.max(ps,D.tScript+.0005),q-0.8); tipX=ms2.x; tipY=ms2.y; nAlphaT=1; }
     else { lead(sp2,1-(s-1)*SW_LEN/0.6); nAlphaT=(s-1)*SW_LEN<0.04?1:0; }
     if((s-1)*SW_LEN<1.45) again=true;
-    else { diaA=diaB; st.sw=0; current=pending; pending=null; mode='idle'; nAlphaT=0; view.k=0; hoop.a=0; hoop.c=0; loomText.textContent='Finished'; }
+    else { diaA=diaB; st.sw=0; current=pending; pending=null; mode='idle'; nAlphaT=0; view.k=0; hoop.a=0; hoop.c=0; hoop.s=0; hoop.tn=0; loomText.textContent='Finished'; }
   }
   stepRope(dt);
   if(nAlpha>0.01||nAlphaT>0) again=true;
@@ -581,7 +592,7 @@ function kick(){ if(!raf){ last=performance.now(); raf=requestAnimationFrame(fra
 function play(){
   if(reduce){ st.front=F1; st.stitch=1.02; st.done=1; mode='idle'; hi=true; resize(); bar.style.setProperty('--p','1'); loomText.textContent='Finished'; kick(); return; }
   hi=false; resize();
-  t0=performance.now(); mode='weave'; st.done=0; st.stitch=0; st.sw=0; view.k=0; hoop.a=0; hoop.c=0; glow=0; nAlphaT=0; nAlpha=0; roped=false; kick();
+  t0=performance.now(); mode='weave'; st.done=0; st.stitch=0; st.sw=0; view.k=0; hoop.a=0; hoop.c=0; hoop.s=0; hoop.tn=0; glow=0; nAlphaT=0; nAlpha=0; roped=false; kick();
 }
 function choose(k){
   setPressed(k);
