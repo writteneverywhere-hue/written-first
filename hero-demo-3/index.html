@@ -100,7 +100,7 @@ void main(){ vUv=vec2(aPos.x*.5+.5,.5-aPos.y*.5); gl_Position=vec4(aPos,0.,1.); 
 <script id="fs" type="x-shader/x-fragment">#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 outC;
-uniform sampler2D uA,uMask,uBlank,uEmbM,uEmbN,uEmbD;
+uniform sampler2D uA,uMask,uBlank,uEmbM,uEmbN,uEmbD,uEmbFN,uEmbFD;
 uniform mat3 uP2E; uniform vec3 uDiaA,uDiaB,uView; uniform vec2 uFocus; uniform float uSw,uGlow,uFar;
 uniform vec2 uCl[28]; uniform vec2 uTan[28]; uniform float uCum[28]; uniform vec3 uPoly[15];
 uniform float uFront,uTime,uStitch,uDone,uPx,uP;
@@ -177,7 +177,17 @@ void main(){
   // embroidery from the site's baked stitch maps, laid down in needle order up to uStitch
   vec2 lp=(uP2E*vec3(p,1.)).xy;
   float inside=step(0.,lp.x)*step(lp.x,1.)*step(0.,lp.y)*step(lp.y,1.);
-  vec3 em=texture(uEmbM,lp).rgb*inside; vec4 ed=mix(vec4(.5,.5,.5,1.),texture(uEmbD,lp),inside); vec3 en=texture(uEmbN,lp).xyz*2.-1.;
+  // seen small, threads this fine would vanish into flat ink, so a coarser bake of the same logo (few, fat threads) fades in as the view pulls back
+  float farK=smoothstep(.2,.9,uFar);
+  vec3 em=texture(uEmbM,lp,-.7*farK).rgb*inside;
+  em.rg=mix(em.rg,smoothstep(.3,.7,em.rg),farK);                             // and its outline is drawn crisper
+  vec4 ed=mix(vec4(.5,.5,.5,1.),mix(texture(uEmbD,lp),texture(uEmbFD,lp,-.9),farK),inside);
+  vec3 en=mix(texture(uEmbN,lp).xyz,texture(uEmbFN,lp,-.9).xyz,farK)*2.-1.;
+  float bD=ed.b; ed.b=clamp((ed.b-.5)*(1.+1.2*farK)+.5-.1*farK,0.,1.);
+  // raised edge: lit on the side facing the light, shaded on the far side
+  vec2 toL=vec2(-.0030,-.0052)*(1.+1.6*uFar); float lodE=1.5+2.*uFar;
+  vec3 eA=textureLod(uEmbM,lp+toL,lodE).rgb, eB=textureLod(uEmbM,lp-toL,lodE).rgb; float cv0=max(em.r,em.g);
+  float rimL=clamp(cv0-max(eA.r,eA.g),0.,1.), rimD=clamp(cv0-max(eB.r,eB.g),0.,1.);
   float sewn=(1.-smoothstep(uStitch-.002,uStitch+.0005,em.b))*step(.0005,uStitch)*inside;
   float cav=.6+.4*smoothstep(.55,1.,en.z);                                   // threads darken where they dive
   float edge=mix(.55,1.,smoothstep(.35,.95,max(em.r,em.g)));                 // and sink into the knit at the edge
@@ -186,14 +196,15 @@ void main(){
   float th=dot(T,Hh), satin=pow(sqrt(max(0.,1.-th*th)),20.)*step(.04,length(d2));   // sheen along each thread
   float diff=.5+.7*max(dot(N,L),0.);
   vec3 dia=mix(uDiaA,uDiaB,step(em.b,uSw));
-  vec3 cScript=vec3(.075,.078,.085)*cav*mix(.55,1.45,ed.b)*diff*edge+vec3(.17,.175,.185)*satin*(.3+.7*ed.b)*edge;
+  vec3 cScript=vec3(.075,.078,.085)*cav*mix(.55-.2*farK,1.45+.25*farK,ed.b)*diff*mix(edge,1.,farK)+vec3(.17,.175,.185)*satin*(.3+.7*ed.b)*edge;
+  cScript=cScript*(1.-.4*rimD)+vec3(.11,.113,.12)*rimL*step(.6,cv0);
   vec3 cDia=dia*(.6+.4*cav)*(.42+1.05*pow(ed.b,1.2))*diff*edge+(dia*.5+.06)*satin*ed.b*edge;
-  cDia=mix(cDia,dia*(.9+.25*ed.b),.75*uFar);                                  // seen small, the diamond is simply its thread colour
+  cDia=mix(cDia,dia*(.78+.42*bD),.72*uFar); cDia=cDia*(1.-.25*rimD)+(dia*.25+.05)*rimL*step(.6,cv0);                                  // seen small, the diamond is simply its thread colour
   float occ=mix(1.,ed.a,sewn);
   // the raised stitching throws a soft shadow down and to the right onto the knit
-  vec3 es=textureLod(uEmbM,lp-vec2(.0042,.0085),3.2).rgb;
+  vec3 es=textureLod(uEmbM,lp-vec2(.0042,.0085)*(1.+1.5*uFar),3.2+1.1*uFar).rgb;
   float shd=max(es.r,es.g)*(1.-smoothstep(uStitch-.012,uStitch+.002,es.b))*step(.0005,uStitch)*inside*(1.-max(em.r,em.g)*sewn);
-  vec3 sock=fabric*occ*(1.-.3*shd*(1.-.6*uFar)); sock=mix(sock,cScript*occ,em.r*sewn); sock=mix(sock,cDia*occ,em.g*sewn);
+  vec3 sock=fabric*occ*(1.-.3*shd*(1.+.1*uFar)); sock=mix(sock,cScript*occ,em.r*sewn); sock=mix(sock,cDia*occ,em.g*sewn);
   // the stitch being made catches the light
   float front=(1.-smoothstep(0.,.011,abs(em.b-uStitch+.006)))*max(em.r,em.g)*step(uStitch,.999)*step(.001,uStitch);
   sock+=uGlow*front*sewn*mix(vec3(.2),dia*.5,step(em.r,em.g));
@@ -267,7 +278,7 @@ try{
   if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
 }catch(err){ console.error(err); fallback(); wireStatic(); return; }
 gl.useProgram(prog);
-['uA','uMask','uBlank','uEmbM','uEmbN','uEmbD','uP2E','uDiaA','uDiaB','uSw','uCl','uCum','uPoly','uFront','uTime','uStitch','uDone','uPx','uP','uTan','uProg','uView','uFocus','uGlow','uFar'].forEach(function(n){ U[n]=gl.getUniformLocation(prog,n); });
+['uA','uMask','uBlank','uEmbM','uEmbN','uEmbD','uEmbFN','uEmbFD','uP2E','uDiaA','uDiaB','uSw','uCl','uCum','uPoly','uFront','uTime','uStitch','uDone','uPx','uP','uTan','uProg','uView','uFocus','uGlow','uFar'].forEach(function(n){ U[n]=gl.getUniformLocation(prog,n); });
 var buf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buf); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
 var loc=gl.getAttribLocation(prog,'aPos'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
 gl.uniform2fv(U.uCl,new Float32Array(D.cl.flat())); gl.uniform1fv(U.uCum,new Float32Array(D.cum)); gl.uniform3fv(U.uPoly,new Float32Array(D.poly.flat()));
@@ -486,9 +497,9 @@ function choose(k){
 }
 
 Promise.all([loadImg('/hero-demo-3/sock.webp'),loadImg('/hero-demo-3/mask.png'),loadImg('/hero-demo-3/blank.png'),
-  loadImg('/hero-demo-3/emb-m.webp'),loadImg('/hero-demo-3/emb-n.webp'),loadImg('/hero-demo-3/emb-d.webp')]).then(function(im){
-  tex(0,im[0]); tex(1,im[1]); tex(2,im[2]); tex(3,fit(im[3]),true); tex(4,fit(im[4]),true); tex(5,fit(im[5]),true);
-  gl.uniform1i(U.uA,0); gl.uniform1i(U.uMask,1); gl.uniform1i(U.uBlank,2); gl.uniform1i(U.uEmbM,3); gl.uniform1i(U.uEmbN,4); gl.uniform1i(U.uEmbD,5);
+  loadImg('/hero-demo-3/emb-m.webp'),loadImg('/hero-demo-3/emb-n.webp'),loadImg('/hero-demo-3/emb-d.webp'),loadImg('/hero-demo-3/emb-far-n.webp'),loadImg('/hero-demo-3/emb-far-d.webp')]).then(function(im){
+  tex(0,im[0]); tex(1,im[1]); tex(2,im[2]); tex(3,fit(im[3]),true); tex(4,fit(im[4]),true); tex(5,fit(im[5]),true); tex(6,im[6],true); tex(7,im[7],true);
+  gl.uniform1i(U.uA,0); gl.uniform1i(U.uMask,1); gl.uniform1i(U.uBlank,2); gl.uniform1i(U.uEmbM,3); gl.uniform1i(U.uEmbN,4); gl.uniform1i(U.uEmbD,5); gl.uniform1i(U.uEmbFN,6); gl.uniform1i(U.uEmbFD,7);
   resize(); play();
   if('ResizeObserver' in window) new ResizeObserver(function(){ resize(); kick(); }).observe(canvas);
   document.querySelectorAll('.sw').forEach(function(b){ b.addEventListener('click',function(){ choose(b.dataset.k); }); });
