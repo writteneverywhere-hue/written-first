@@ -199,7 +199,11 @@ void main(){
   vec3 cScript=vec3(.075,.078,.085)*cav*mix(.55-.2*farK,1.45+.25*farK,ed.b)*diff*mix(edge,1.,farK)+vec3(.17,.175,.185)*satin*(.3+.7*ed.b)*edge;
   cScript=cScript*(1.-.4*rimD)+vec3(.11,.113,.12)*rimL*step(.6,cv0);
   vec3 cDia=dia*(.6+.4*cav)*(.42+1.05*pow(ed.b,1.2))*diff*edge+(dia*.5+.06)*satin*ed.b*edge;
-  cDia=mix(cDia,dia*(.78+.42*bD),.72*uFar); cDia=cDia*(1.-.25*rimD)+(dia*.25+.05)*rimL*step(.6,cv0);                                  // seen small, the diamond is simply its thread colour
+  cDia=mix(cDia,dia*(.78+.42*bD),.72*uFar); cDia=cDia*(1.-.25*rimD)+(dia*.25+.05)*rimL*step(.6,cv0);
+  // a near-black thread has no colour to show its stitches with, so it is lit like the black of the word: charcoal threads with a sheen
+  vec3 cInk=vec3(.078,.081,.088)*cav*mix(.75,3.3,pow(bD,1.15))*diff*mix(edge,1.,farK)+vec3(.2,.205,.215)*satin*(.35+.65*bD);
+  cInk=cInk*(1.-.35*rimD)+vec3(.13,.133,.14)*rimL*step(.6,cv0);
+  cDia=mix(cDia,cInk,1.-smoothstep(.08,.22,dot(dia,vec3(.3,.59,.11))));                                  // seen small, the diamond is simply its thread colour
   float occ=mix(1.,ed.a,sewn);
   // the raised stitching throws a soft shadow down and to the right onto the knit
   vec3 es=textureLod(uEmbM,lp-vec2(.0042,.0085)*(1.+1.5*uFar),3.2+1.1*uFar).rgb;
