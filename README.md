@@ -42,6 +42,8 @@ The thread wears the colour of what it stitches: black while it writes the word 
 
 `hero-demo-2/` is a second hero concept at `/hero-demo-2`, a separate page with its own copies of the images: two knitting needles appear and knit the sock from toe to cuff (stitches on the needles, a strand to a ball of yarn, fresh stitches settling into the product photo), then the same needle and thread as in `hero-demo/` embroider the signature. The needles, loops and yarn are drawn on a 2D canvas over the WebGL sock.
 
+`hero-demo-3/` and `hero-demo-4/` are the two versions of the approved `hero-demo/` concept the client asked to compare (each folder is self-contained). Both weave the sock, move in on the leg, embroider the signature as raised satin stitching, and move back out; they end on the same logo. In `hero-demo-3/` the needle writes like a hand with a loose trailing thread; in `hero-demo-4/` it punches like an embroidery machine (upright, bobbing, stepping side to side, with a taut thread). The only difference between the two pages is the `MACHINE` flag in the script. Their stitch maps (`emb-*.webp` in each folder) are a bolder bake than the 3D sock's: wider strokes, coarser satin running across the stroke, a larger diamond (`DIA.k` 2.4 in the page).
+
 `dev/` holds a debug page and is excluded from deploys (`.vercelignore`).
 
 ## QA
