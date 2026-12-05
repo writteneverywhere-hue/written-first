@@ -149,23 +149,36 @@ export function terryPatch({ wales = 9, courses = 7, base = '#f3f2ee', pile = '#
   }
   pileMesh.count = n; pileMesh.castShadow = pileMesh.receiveShadow = true;
   group.add(pileMesh);
-  function pose(press, t = 0, rise = 1) {
+  // every loop is its own little spring: the glass pushes it down where it touches, and it wobbles back up when let go
+  pileLoops.forEach(p => { p.h = 1; p.v = 0; });
+  function pose(pad, t = 0, rise = 1, dt = 0) {
+    const steps = dt > 0 ? 3 : 0, h = dt / 3;
     pileLoops.forEach((p, i) => {
-      const squash = 1 - 0.62 * press;
-      const lean = press * 0.5 * Math.sin(p.x * 1.7 + p.y * 2.3);
+      let cap = 1.5, nx = 0, ny = 0;
+      if (pad) {
+        const ex = (p.x - pad.x) / pad.a, ey = (p.y - pad.y) / pad.b, q = ex * ex + ey * ey;
+        if (q < 1) cap = Math.max(0.2, (pad.z - pad.c * Math.sqrt(1 - q) - 0.06) / (0.62 * p.s));
+        const l = Math.hypot(ex, ey) || 1; nx = ex / l; ny = ey / l;
+      }
+      for (let k = 0; k < steps; k++) {
+        p.v += (300 * (1 - p.h) - 8 * p.v) * h; p.h += p.v * h;
+        if (p.h > cap) { p.h = cap; if (p.v > 0) p.v = 0; }
+      }
+      if (!steps) { p.h = Math.min(1, cap); p.v = 0; }
+      const lean = Math.max(0, 1 - p.h) * 0.85;
       d.position.set(p.x, p.y, 0.06);
-      d.rotation.set(p.rx + lean, 0, p.rz + Math.sin(t * 0.8 + i) * 0.02);
+      d.rotation.set(p.rx - ny * lean, nx * lean, p.rz + Math.sin(t * 0.8 + i) * 0.02);
       const up = Math.min(1, Math.max(0, rise * 1.6 - ((p.x + 7) / 14) * 0.6));       // the pile stands up in a wave across the patch
-      d.scale.set(p.s, p.s, p.s * squash * (up * up * (3 - 2 * up)) + 0.0001);
+      d.scale.set(p.s, p.s, p.s * p.h * (up * up * (3 - 2 * up)) + 0.0001);
       d.updateMatrix(); pileMesh.setMatrixAt(i, d.matrix);
     });
     pileMesh.instanceMatrix.needsUpdate = true;
   }
-  pose(0);
+  pose(null);
   group.userData = {
     fabric, pileMesh,
     /** 0 = loops standing, 1 = squashed under a footstep */
-    setPress(p, t, rise) { pose(p, t, rise); },
+    setPad(pad, t, rise, dt) { pose(pad, t, rise, dt); },
     setColours(baseHex, pileHex) { matBase.color.set(baseHex); matPile.color.set(pileHex); }
   };
   return group;

@@ -46,20 +46,36 @@ function init() {
   const rim = new THREE.DirectionalLight(0xffffff, 1.2); rim.position.set(-2, 4, -6); scene.add(rim);
   key.castShadow = !coarse; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; key.shadow.radius = 3;
   Object.assign(key.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -4.5, near: 1, far: 20 }); key.shadow.camera.updateProjectionMatrix();
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50); camera.position.set(0, 0, 6);
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 80); camera.position.set(0, 0, 6);
+  // the swatches sit on a dark card in the thread colour, so the white yarn reads sharply against it
+  const cardMat = new THREE.MeshStandardMaterial({ color: '#06140f', roughness: 0.78, metalness: 0 });
+  function cardGeo(w, h, r = 0.45) {
+    const sh = new THREE.Shape(), x = -w / 2, y = -h / 2;
+    sh.moveTo(x + r, y); sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r); sh.lineTo(x + w, y + h - r); sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r); sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y);
+    return new THREE.ExtrudeGeometry(sh, { depth: 0.16, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 3, curveSegments: 10 });
+  }
 
   // scroll 1: terry
   const terry = terryPatch(coarse ? { wales: 11, courses: 14 } : { wales: 14, courses: 18 });
   const terryHolder = new THREE.Group(); terryHolder.add(terry); scene.add(terryHolder);
-  const pad = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32),
-    new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.35, clearcoat: 0.6, sheen: 1, sheenColor: '#c9d4ff', transparent: true, opacity: 0.5, depthWrite: false }));
-  pad.scale.set(3.6, 2.6, 0.8); terry.add(pad);
+  // a glass heel: it drops onto the pile, sinks in, bounces and settles
+  const PAD = { a: 3.0, b: 2.25, c: 0.9, x: 0.15, y: 0.2, z: 30, v: 0, on: false, lift: 0, done: false };
+  const glass = new THREE.MeshPhysicalMaterial({ color: '#f4fbf8', roughness: 0.03, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, transparent: true, opacity: 0.2, depthWrite: false, envMapIntensity: 2.4, specularIntensity: 1, side: THREE.FrontSide });
+  const glassIn = new THREE.MeshPhysicalMaterial({ color: '#0b6b47', roughness: 0.1, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.BackSide, envMapIntensity: 1.2 });
+  const pad = new THREE.Group(), padGeo = new THREE.SphereGeometry(1, 96, 48);
+  const padIn = new THREE.Mesh(padGeo, glassIn), padOut = new THREE.Mesh(padGeo, glass); padIn.renderOrder = 2; padOut.renderOrder = 3;
+  const padSh = new THREE.Mesh(padGeo, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); padSh.castShadow = !coarse;   // only its shadow
+  pad.add(padIn, padOut, padSh); pad.scale.set(PAD.a, PAD.b, PAD.c); terry.add(pad);
+  const card1 = new THREE.Mesh(cardGeo(14 + 1.4, 18 * 0.62 + 1.2), cardMat); card1.position.z = -0.36; card1.receiveShadow = true; terry.add(card1);
   const terryRows = terry.userData.fabric.children;
 
   // scroll 2: rib
-  const N = coarse ? 12 : 15;
-  const rib = ribPatch({ wales: coarse ? 13 : 16, courses: N, accentRow: Math.floor(N / 2), accent: threadColour() });
-  const ribHolder = new THREE.Group(); ribHolder.add(rib); scene.add(ribHolder);
+  const N = coarse ? 12 : 15, RW = coarse ? 11 : 12;
+  const card2 = new THREE.Mesh(cardGeo(RW * 0.5 + 1.2, N * 0.62 + 1.2), cardMat); card2.position.z = -0.72; card2.receiveShadow = true; let cardOpen = 0;
+  const rib = ribPatch({ wales: RW, courses: N, accentRow: Math.floor(N / 2), accent: threadColour() });
+  const ribHolder = new THREE.Group(); ribHolder.add(rib); scene.add(ribHolder); rib.add(card2);
+
   const ribRows = rib.userData.rows, accentMesh = ribRows[rib.userData.accentRow];
   // a bright bead runs along the one coloured yarn, so the eye can follow a single thread through the knit
   const bead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 16), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
@@ -70,7 +86,7 @@ function init() {
     out.set(0, 0, 0); for (let j = 0; j < radial; j++) { tmp.fromBufferAttribute(pos, i * w + j); out.add(tmp); } return out.multiplyScalar(1 / radial);
   }
   function draw(mesh, f) { const n = mesh.geometry.index.count; mesh.geometry.setDrawRange(0, Math.floor(n * clamp(f) / 6) * 6); mesh.visible = f > 0.001; }
-  function setThread() { const c = threadColour(); rib.userData.setColours('#f3f2ee', c); bead.material.color.set(c).lerp(new THREE.Color('#ffffff'), 0.35); beadLight.color.set(c); }
+  function setThread() { const c = threadColour(); rib.userData.setColours('#f3f2ee', c); bead.material.color.set(c).lerp(new THREE.Color('#ffffff'), 0.35); beadLight.color.set(c); glassIn.color.set(c); cardMat.color.set(c).multiplyScalar(0.2); }
   setThread();
   document.querySelectorAll('.sw').forEach(b => b.addEventListener('click', () => setTimeout(setThread, 0)));
 
@@ -85,10 +101,16 @@ function init() {
   }
   window.addEventListener('scroll', measure, { passive: true }); window.addEventListener('resize', () => { size(); measure(); });
 
+  // the canvas covers the whole stage; the fabric sits where the (invisible) slot is, and is free to spill out of it
+  let unit = 1;
   function size() {
-    const w = lens.clientWidth, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (w < 2) return;
-    renderer.setPixelRatio(dpr); renderer.setSize(w, w, false);
+    const W = stage.clientWidth, H = stage.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (W < 2 || H < 2) return;
+    renderer.setPixelRatio(dpr); renderer.setSize(W, H, false);
+    const sr = stage.getBoundingClientRect(), l = lens.getBoundingClientRect();
+    const cx = l.left - sr.left + l.width / 2, cy = l.top - sr.top + l.height / 2;
+    camera.aspect = W / H; camera.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H); camera.updateProjectionMatrix();
+    unit = l.width / H;
   }
 
   /* ---------- touch: press the loops, pull the rib ---------- */
@@ -108,7 +130,7 @@ function init() {
     const rr = Math.max(14, p.width * 0.075);
     ring.setAttribute('cx', spot.x.toFixed(1)); ring.setAttribute('cy', spot.y.toFixed(1)); ring.setAttribute('r', (rr * (0.6 + 0.4 * spot.on)).toFixed(1));
     const cx = l.left - s.left + l.width / 2, cy = l.top - s.top + l.height / 2, dx = cx - spot.x, dy = cy - spot.y, L = Math.hypot(dx, dy) || 1;
-    const ax = spot.x + dx / L * rr, ay = spot.y + dy / L * rr, bx = cx - dx / L * (l.width / 2), by = cy - dy / L * (l.width / 2);
+    const ax = spot.x + dx / L * rr, ay = spot.y + dy / L * rr, bx = cx - dx / L * (l.width * 0.4), by = cy - dy / L * (l.width * 0.4);
     const sag = Math.min(60, L * 0.12);
     link.setAttribute('d', `M${ax.toFixed(1)} ${ay.toFixed(1)} Q${((ax + bx) / 2).toFixed(1)} ${((ay + by) / 2 + sag).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`);
     svg.style.opacity = (spot.on * clamp(lensK * 1.4)).toFixed(3);
@@ -121,12 +143,11 @@ function init() {
     let s = (now - t0) / 1000; if (reduce) s = 99;
     hold += (holdT - hold) * (1 - Math.exp(-dt * 9)); pull += (pullT - pull) * (1 - Math.exp(-dt * 9));
 
-    // the magnifier arrives with the first scroll, blinks as it moves to the leg, leaves when we scroll back up
     const sw = prev >= 0 && step >= 0 && s < 0.5;                 // changing between the two
-    const showT = (sw && s < 0.26) ? prev : step;                  // which fabric is under the glass
-    let lensK = step < 0 ? 1 - ease(s / 0.35) : (prev < 0 ? back((s - 0.15) / 0.6) : 1 - 0.14 * Math.sin(Math.PI * clamp(s / 0.5)));
+    const showT = (sw && s < 0.26) ? prev : step;                  // which fabric is on stage
+    let lensK = step < 0 ? 1 - ease(s / 0.35) : (prev < 0 ? ease((s - 0.1) / 0.5) : 1 - Math.sin(Math.PI * clamp(s / 0.5)));
     if (reduce) lensK = step < 0 ? 0 : 1;
-    lens.style.transform = `scale(${Math.max(0.001, lensK).toFixed(4)})`; lens.style.opacity = clamp(lensK * 1.6).toFixed(3);
+    cv.style.opacity = clamp(lensK).toFixed(3);
     linkUp(dt, lensK);
 
     terryHolder.visible = showT === 0; ribHolder.visible = showT === 1;
@@ -136,19 +157,28 @@ function init() {
       // 1 the base knits in, 2 the pile stands up in a wave, 3 a heel lands twice, 4 it springs back
       const knit = ease((a - 0.35) / 1.2), rise = clamp((a - 1.15) / 1.1);
       terryRows.forEach((m, j) => draw(m, clamp(knit * 1.6 - (j / terryRows.length) * 0.6)));
-      const pk = clamp((a - 2.7) / 2.9);
-      let press = pk > 0 && pk < 1 ? (1 - Math.cos(pk * Math.PI * 4)) / 2 : 0;
-      const engage = clamp(pk * 6) * (1 - clamp((pk - 0.9) / 0.1));
-      press = Math.max(press, hold * 0.95);
-      const eng = Math.max(engage, hold);
       terry.userData.pileMesh.visible = rise > 0.001;
-      terry.userData.setPress(press, t, rise >= 1 ? 1 : back(rise) );
-      pad.visible = eng > 0.002;
-      pad.position.set(0.2, 0.3, 0.8 + 0.08 + 0.62 * (1 - 0.62 * press) + 0.55 * (1 - press) + 2.6 * (1 - eng));
-      pad.material.opacity = 0.42 * eng;
-      terryHolder.scale.setScalar(0.66);
-      terryHolder.rotation.set(-0.95 + 0.04 * Math.sin(t * 0.3), lerp(-0.34, 0.2, ease(a / 6)) + Math.sin(t * 0.22) * 0.03, 0);
-      terryHolder.position.set(0, -0.15, 0);
+      // the glass: gravity, the pile pushing back, a little friction, so it lands, sinks, bounces and comes to rest
+      if (a < 2.4) { PAD.done = false; if (hold < 0.3) { PAD.on = false; PAD.z = 30; } }
+      if (a >= 2.4 && a < 90 && !PAD.done) { PAD.done = true; PAD.on = true; PAD.z = 6.2; PAD.v = 0; PAD.age = 0; PAD.lift = 4.2; }
+      if (hold > 0.3 && !PAD.on) { PAD.on = true; PAD.z = 6.2; PAD.v = 0; PAD.age = 0; }
+      if (hold > 0.3) PAD.lift = (PAD.age || 0) + 0.7;
+      if (PAD.on) {
+        PAD.age = (PAD.age || 0) + dt; const up = PAD.age > PAD.lift, n = 4, h = dt / n;
+        for (let i = 0; i < n; i++) {
+          const pen = 0.68 - (PAD.z - PAD.c); let acc = up ? 26 : -30 - 46 * hold;
+          if (pen > 0) acc += 90 * pen * (1 + 3 * pen) - (PAD.v < 0 ? 16 : 2) * PAD.v;
+          PAD.v += acc * h; PAD.z += PAD.v * h;
+          if (PAD.z - PAD.c < 0.2) { PAD.z = PAD.c + 0.2; PAD.v = Math.max(0, PAD.v); }
+        }
+        if (PAD.z > 26) PAD.on = false;
+      }
+      pad.visible = PAD.on; pad.position.set(PAD.x, PAD.y, PAD.z);
+      pad.rotation.set(0.05 * Math.sin(t * 1.3), 0.04 * Math.cos(t * 1.1), 0);
+      terry.userData.setPad(PAD.on ? PAD : null, t, rise >= 1 ? 1 : back(rise), reduce ? 0 : dt);
+      terryHolder.scale.setScalar(0.235 * unit);
+      terryHolder.rotation.set(-0.98 + 0.03 * Math.sin(t * 0.3), lerp(-0.38, 0.16, ease(a / 7)) + Math.sin(t * 0.22) * 0.03, 0);
+      terryHolder.position.set(0, -0.1 * unit, 0);
     }
     if (ribHolder.visible) {
       // 1 the rib knits itself, row after row; 2 it is pulled open; 3 it snaps back; 4 it turns to show its depth
@@ -158,20 +188,21 @@ function init() {
       let open = o1 * (1 - 0.72 * rel) + (a > 5.5 ? 0.035 * Math.sin((a - 5.5) * 0.9) : 0);
       open = clamp(Math.max(open, pull));
       rib.userData.setOpen(open);
+      if (Math.abs(open - cardOpen) > 0.004 || !card2.userData.ok) { cardOpen = open; card2.userData.ok = 1; card2.geometry.dispose(); card2.geometry = cardGeo(RW * (0.5 + 0.55 * open) + 1.2, N * 0.62 + 1.2); }
       const turn = ease((a - 5.4) / 1.8) * (1 - pull);
-      ribHolder.scale.setScalar(0.5 - 0.1 * open);
-      ribHolder.rotation.set(lerp(0.04, 0.36, turn), lerp(-0.1, -0.82, turn) + Math.sin(t * 0.4) * 0.025, 0);
+      ribHolder.scale.setScalar((0.37 - 0.09 * open) * unit);
+      ribHolder.rotation.set(lerp(0.04, 0.36, turn), lerp(-0.1, -0.6, turn) + Math.sin(t * 0.4) * 0.025, 0);
       ribHolder.position.set(0, 0, 0);
       // the bead: it leads the coloured yarn while it is knitted, then keeps travelling along it
       const fA = clamp((knit * (n + 3.5) - rib.userData.accentRow) / 3.5);
       const u = fA < 1 ? fA : (0.5 + 0.5 * Math.sin((a - 2.7) * 0.55));
       bead.visible = fA > 0.01; if (bead.visible) { ringCentre(accentMesh, clamp(u, 0.01, 0.99), bead.position); bead.position.z += 0.12; }
-      beadLight.intensity = bead.visible ? 2.2 : 0;
+      beadLight.intensity = bead.visible ? 0.9 : 0;
       bead.scale.setScalar(0.85 + 0.15 * Math.sin(t * 6));
     }
     renderer.render(scene, camera);
     if (inView) raf = requestAnimationFrame(frame);
   }
-  if ('ResizeObserver' in window) new ResizeObserver(() => { size(); if (!raf) raf = requestAnimationFrame(frame); }).observe(lens);
+  if ('ResizeObserver' in window) new ResizeObserver(() => { size(); if (!raf) raf = requestAnimationFrame(frame); }).observe(stage);
   size(); measure();
 }
