@@ -157,7 +157,7 @@ export function terryPatch({ wales = 9, courses = 7, base = '#f3f2ee', pile = '#
       let cap = 1.5, nx = 0, ny = 0;
       if (pad) {
         const ex = (p.x - pad.x) / pad.a, ey = (p.y - pad.y) / pad.b, q = ex * ex + ey * ey;
-        if (q < 1) cap = Math.max(0.2, (pad.z - pad.c * Math.sqrt(1 - q) - 0.06) / (0.62 * p.s));
+        if (q < 1) cap = Math.max(0.16, (pad.z - pad.c * Math.sqrt(1 - q) - 0.16) / (0.62 * p.s));
         const l = Math.hypot(ex, ey) || 1; nx = ex / l; ny = ey / l;
       }
       for (let k = 0; k < steps; k++) {

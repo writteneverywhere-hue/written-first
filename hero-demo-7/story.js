@@ -57,28 +57,29 @@ function init() {
   }
 
   // scroll 1: terry
-  const terry = terryPatch(coarse ? { wales: 11, courses: 14 } : { wales: 14, courses: 18 });
+  const terry = terryPatch({ wales: 9, courses: 8 });
   const terryHolder = new THREE.Group(); terryHolder.add(terry); scene.add(terryHolder);
   // a glass heel: it drops onto the pile, sinks in, bounces and settles
-  const PAD = { a: 3.0, b: 2.25, c: 0.9, x: 0.15, y: 0.2, z: 30, v: 0, on: false, lift: 0, done: false };
-  const glass = new THREE.MeshPhysicalMaterial({ color: '#f4fbf8', roughness: 0.03, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, transparent: true, opacity: 0.2, depthWrite: false, envMapIntensity: 2.4, specularIntensity: 1, side: THREE.FrontSide });
-  const glassIn = new THREE.MeshPhysicalMaterial({ color: '#0b6b47', roughness: 0.1, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.BackSide, envMapIntensity: 1.2 });
+  const PAD = { a: 2.7, b: 2.0, c: 0.9, x: 0.2, y: 0.1, z: 30, v: 0, on: false, lift: 0, done: false };
+  // clear glass: almost invisible body, sharp highlights, and a bright rim where you look through its edge
+  const glass = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.0, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.0, transparent: true, opacity: 0.17, depthWrite: false, envMapIntensity: 3.4, specularIntensity: 1, side: THREE.FrontSide });
+  const glassIn = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { tint: { value: new THREE.Color('#ffffff') } },
+    vertexShader: 'varying vec3 n; varying vec3 v; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.); n = normalize(normalMatrix * normal); v = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
+    fragmentShader: 'uniform vec3 tint; varying vec3 n; varying vec3 v; void main(){ float f = 1. - abs(dot(normalize(n), normalize(v))); float rim = pow(f, 2.6); float line = smoothstep(.62, .9, f) * (1. - smoothstep(.93, 1., f)); gl_FragColor = vec4(mix(tint, vec3(1.), .82), min(1., rim * .85 + line * .6)); }' });
   const pad = new THREE.Group(), padGeo = new THREE.SphereGeometry(1, 96, 48);
   const padIn = new THREE.Mesh(padGeo, glassIn), padOut = new THREE.Mesh(padGeo, glass); padIn.renderOrder = 2; padOut.renderOrder = 3;
   const padSh = new THREE.Mesh(padGeo, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); padSh.castShadow = !coarse;   // only its shadow
   pad.add(padIn, padOut, padSh); pad.scale.set(PAD.a, PAD.b, PAD.c); terry.add(pad);
-  const card1 = new THREE.Mesh(cardGeo(14 + 1.4, 18 * 0.62 + 1.2), cardMat); card1.position.z = -0.36; card1.receiveShadow = true; terry.add(card1);
   const terryRows = terry.userData.fabric.children;
 
   // scroll 2: rib
-  const N = coarse ? 12 : 15, RW = coarse ? 11 : 12;
-  const card2 = new THREE.Mesh(cardGeo(RW * 0.5 + 1.2, N * 0.62 + 1.2), cardMat); card2.position.z = -0.72; card2.receiveShadow = true; let cardOpen = 0;
+  const N = coarse ? 10 : 11, RW = coarse ? 10 : 12;
   const rib = ribPatch({ wales: RW, courses: N, accentRow: Math.floor(N / 2), accent: threadColour() });
-  const ribHolder = new THREE.Group(); ribHolder.add(rib); scene.add(ribHolder); rib.add(card2);
+  const ribHolder = new THREE.Group(); ribHolder.add(rib); scene.add(ribHolder);
 
   const ribRows = rib.userData.rows, accentMesh = ribRows[rib.userData.accentRow];
   // a bright bead runs along the one coloured yarn, so the eye can follow a single thread through the knit
-  const bead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 16), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+  const bead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
   const beadLight = new THREE.PointLight(0xffffff, 0, 3.2, 1.6); bead.add(beadLight); rib.add(bead);
   const tmp = new THREE.Vector3();
   function ringCentre(mesh, u, out) {       // the centre line of a yarn, read back from its tube
@@ -86,7 +87,7 @@ function init() {
     out.set(0, 0, 0); for (let j = 0; j < radial; j++) { tmp.fromBufferAttribute(pos, i * w + j); out.add(tmp); } return out.multiplyScalar(1 / radial);
   }
   function draw(mesh, f) { const n = mesh.geometry.index.count; mesh.geometry.setDrawRange(0, Math.floor(n * clamp(f) / 6) * 6); mesh.visible = f > 0.001; }
-  function setThread() { const c = threadColour(); rib.userData.setColours('#f3f2ee', c); bead.material.color.set(c).lerp(new THREE.Color('#ffffff'), 0.35); beadLight.color.set(c); glassIn.color.set(c); cardMat.color.set(c).multiplyScalar(0.2); }
+  function setThread() { const c = threadColour(); rib.userData.setColours('#f3f2ee', c); bead.material.color.set(c).lerp(new THREE.Color('#ffffff'), 0.35); beadLight.color.set(c); glassIn.uniforms.tint.value.set(c); }
   setThread();
   document.querySelectorAll('.sw').forEach(b => b.addEventListener('click', () => setTimeout(setThread, 0)));
 
@@ -102,7 +103,7 @@ function init() {
   window.addEventListener('scroll', measure, { passive: true }); window.addEventListener('resize', () => { size(); measure(); });
 
   // the canvas covers the whole stage; the fabric sits where the (invisible) slot is, and is free to spill out of it
-  let unit = 1;
+  let unit = 1, fit = 2;
   function size() {
     const W = stage.clientWidth, H = stage.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (W < 2 || H < 2) return;
@@ -111,6 +112,7 @@ function init() {
     const cx = l.left - sr.left + l.width / 2, cy = l.top - sr.top + l.height / 2;
     camera.aspect = W / H; camera.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H); camera.updateProjectionMatrix();
     unit = l.width / H;
+    fit = 2 * Math.min(W - cx - 12, l.width * 0.62) / H * 3.215;   // widest a swatch may be, in world units, and still sit whole on the stage
   }
 
   /* ---------- touch: press the loops, pull the rib ---------- */
@@ -166,8 +168,8 @@ function init() {
       if (PAD.on) {
         PAD.age = (PAD.age || 0) + dt; const up = PAD.age > PAD.lift, n = 4, h = dt / n;
         for (let i = 0; i < n; i++) {
-          const pen = 0.68 - (PAD.z - PAD.c); let acc = up ? 26 : -30 - 46 * hold;
-          if (pen > 0) acc += 90 * pen * (1 + 3 * pen) - (PAD.v < 0 ? 16 : 2) * PAD.v;
+          const pen = 0.7 - (PAD.z - PAD.c); let acc = up ? 26 : -30 - 46 * hold;
+          if (pen > 0) acc += 42 * pen * (1 + 3 * pen) - (PAD.v < 0 ? 16 : 2) * PAD.v;
           PAD.v += acc * h; PAD.z += PAD.v * h;
           if (PAD.z - PAD.c < 0.2) { PAD.z = PAD.c + 0.2; PAD.v = Math.max(0, PAD.v); }
         }
@@ -176,9 +178,9 @@ function init() {
       pad.visible = PAD.on; pad.position.set(PAD.x, PAD.y, PAD.z);
       pad.rotation.set(0.05 * Math.sin(t * 1.3), 0.04 * Math.cos(t * 1.1), 0);
       terry.userData.setPad(PAD.on ? PAD : null, t, rise >= 1 ? 1 : back(rise), reduce ? 0 : dt);
-      terryHolder.scale.setScalar(0.235 * unit);
-      terryHolder.rotation.set(-0.98 + 0.03 * Math.sin(t * 0.3), lerp(-0.38, 0.16, ease(a / 7)) + Math.sin(t * 0.22) * 0.03, 0);
-      terryHolder.position.set(0, -0.1 * unit, 0);
+      terryHolder.scale.setScalar(fit / 9.8);
+      terryHolder.rotation.set(-0.9 + 0.03 * Math.sin(t * 0.3), lerp(-0.38, 0.16, ease(a / 7)) + Math.sin(t * 0.22) * 0.03, 0);
+      terryHolder.position.set(0, -0.06 * unit, 0);
     }
     if (ribHolder.visible) {
       // 1 the rib knits itself, row after row; 2 it is pulled open; 3 it snaps back; 4 it turns to show its depth
@@ -188,16 +190,15 @@ function init() {
       let open = o1 * (1 - 0.72 * rel) + (a > 5.5 ? 0.035 * Math.sin((a - 5.5) * 0.9) : 0);
       open = clamp(Math.max(open, pull));
       rib.userData.setOpen(open);
-      if (Math.abs(open - cardOpen) > 0.004 || !card2.userData.ok) { cardOpen = open; card2.userData.ok = 1; card2.geometry.dispose(); card2.geometry = cardGeo(RW * (0.5 + 0.55 * open) + 1.2, N * 0.62 + 1.2); }
       const turn = ease((a - 5.4) / 1.8) * (1 - pull);
-      ribHolder.scale.setScalar((0.37 - 0.09 * open) * unit);
-      ribHolder.rotation.set(lerp(0.04, 0.36, turn), lerp(-0.1, -0.6, turn) + Math.sin(t * 0.4) * 0.025, 0);
+      ribHolder.scale.setScalar(Math.min(1.95 * Math.min(1, unit / 0.5) / (N * 0.6), fit / (RW * (0.5 + 0.55 * open) + 0.6)));
+      ribHolder.rotation.set(lerp(0.04, 0.2, turn), lerp(-0.08, -0.3, turn) + Math.sin(t * 0.4) * 0.025, 0);
       ribHolder.position.set(0, 0, 0);
       // the bead: it leads the coloured yarn while it is knitted, then keeps travelling along it
       const fA = clamp((knit * (n + 3.5) - rib.userData.accentRow) / 3.5);
       const u = fA < 1 ? fA : (0.5 + 0.5 * Math.sin((a - 2.7) * 0.55));
       bead.visible = fA > 0.01; if (bead.visible) { ringCentre(accentMesh, clamp(u, 0.01, 0.99), bead.position); bead.position.z += 0.12; }
-      beadLight.intensity = bead.visible ? 0.9 : 0;
+      beadLight.intensity = 0;
       bead.scale.setScalar(0.85 + 0.15 * Math.sin(t * 6));
     }
     renderer.render(scene, camera);
