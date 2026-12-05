@@ -10,6 +10,7 @@ import { ribPatch, terryPatch } from './yarn.js';
 
 const root = document.getElementById('story'), stage = document.getElementById('storyStage');
 const lens = document.getElementById('lens'), cv = document.getElementById('lensGL');
+const loupe = document.getElementById('loupe'), loupeHi = document.getElementById('loupeHi');   // the round magnifier the rib step is shown in
 const photo = document.getElementById('storySock'), svg = document.getElementById('storyLink');
 const ring = svg.querySelector('circle'), link = svg.querySelector('path');
 const chaps = [...root.querySelectorAll('.chap')], dots = [...root.querySelectorAll('.story__rail i')];
@@ -28,7 +29,11 @@ try {
   renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
 } catch (e) { renderer = null; }
 
-if (!renderer) { root.classList.add('no-gl'); chapsOn(0); }
+if (!renderer) {
+  root.classList.add('no-gl');
+  const follow = () => { const r = root.getBoundingClientRect(), vh = window.innerHeight; chapsOn(-r.top / vh < 0.5 ? 0 : 1); };
+  window.addEventListener('scroll', follow, { passive: true }); window.addEventListener('resize', follow); follow();
+}
 else init();
 
 function chapsOn(i) { chaps.forEach((c, j) => c.classList.toggle('is-on', j === i)); dots.forEach((d, j) => d.classList.toggle('is-on', j === i)); }
@@ -73,13 +78,13 @@ function init() {
   const terryRows = terry.userData.fabric.children;
 
   // scroll 2: rib
-  const N = coarse ? 10 : 11, RW = coarse ? 10 : 12;
+  const N = coarse ? 12 : 15, RW = coarse ? 13 : 16;
   const rib = ribPatch({ wales: RW, courses: N, accentRow: Math.floor(N / 2), accent: threadColour() });
   const ribHolder = new THREE.Group(); ribHolder.add(rib); scene.add(ribHolder);
 
   const ribRows = rib.userData.rows, accentMesh = ribRows[rib.userData.accentRow];
   // a bright bead runs along the one coloured yarn, so the eye can follow a single thread through the knit
-  const bead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+  const bead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 16), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
   const beadLight = new THREE.PointLight(0xffffff, 0, 3.2, 1.6); bead.add(beadLight); rib.add(bead);
   const tmp = new THREE.Vector3();
   function ringCentre(mesh, u, out) {       // the centre line of a yarn, read back from its tube
@@ -104,6 +109,7 @@ function init() {
 
   // the canvas covers the whole stage; the fabric sits where the (invisible) slot is, and is free to spill out of it
   let unit = 1, fit = 2;
+  function setFov(v) { if (Math.abs(camera.fov - v) > 0.01) { camera.fov = v; camera.updateProjectionMatrix(); } }
   function size() {
     const W = stage.clientWidth, H = stage.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (W < 2 || H < 2) return;
@@ -130,9 +136,9 @@ function init() {
     if (!spot.on) { spot.x = tx; spot.y = ty; } spot.x += (tx - spot.x) * k; spot.y += (ty - spot.y) * k;
     spot.on += ((step >= 0 ? 1 : 0) - spot.on) * k;
     const rr = Math.max(14, p.width * 0.075);
-    ring.setAttribute('cx', spot.x.toFixed(1)); ring.setAttribute('cy', spot.y.toFixed(1)); ring.setAttribute('r', (rr * (0.6 + 0.4 * spot.on)).toFixed(1));
-    const cx = l.left - s.left + l.width / 2, cy = l.top - s.top + l.height / 2, dx = cx - spot.x, dy = cy - spot.y, L = Math.hypot(dx, dy) || 1;
-    const ax = spot.x + dx / L * rr, ay = spot.y + dy / L * rr, bx = cx - dx / L * (l.width * 0.4), by = cy - dy / L * (l.width * 0.4);
+    ring.setAttribute('cx', spot.x.toFixed(1)); ring.setAttribute('cy', spot.y.toFixed(1)); ring.setAttribute('r', Math.max(0, rr * (0.6 + 0.4 * spot.on)).toFixed(1));
+    const inL = step === 1, cx = l.left - s.left + (inL ? loupe.offsetLeft : l.width / 2), cy = l.top - s.top + (inL ? loupe.offsetTop : l.height / 2), dx = cx - spot.x, dy = cy - spot.y, L = Math.hypot(dx, dy) || 1;
+    const ax = spot.x + dx / L * rr, ay = spot.y + dy / L * rr, er = inL ? loupe.offsetWidth / 2 + 10 : l.width * 0.4, bx = cx - dx / L * er, by = cy - dy / L * er;
     const sag = Math.min(60, L * 0.12);
     link.setAttribute('d', `M${ax.toFixed(1)} ${ay.toFixed(1)} Q${((ax + bx) / 2).toFixed(1)} ${((ay + by) / 2 + sag).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`);
     svg.style.opacity = (spot.on * clamp(lensK * 1.4)).toFixed(3);
@@ -150,6 +156,15 @@ function init() {
     let lensK = step < 0 ? 1 - ease(s / 0.35) : (prev < 0 ? ease((s - 0.1) / 0.5) : 1 - Math.sin(Math.PI * clamp(s / 0.5)));
     if (reduce) lensK = step < 0 ? 0 : 1;
     cv.style.opacity = clamp(lensK).toFixed(3);
+    // step 2 lives inside the magnifier: the canvas is cut to its circle and the dark glass sits behind it
+    const inLoupe = showT === 1, lk = inLoupe ? Math.max(0.001, clamp(lensK)) : 0.001;
+    loupe.style.transform = loupeHi.style.transform = `translate(-50%,-50%) scale(${lk.toFixed(4)})`;
+    loupe.style.opacity = loupeHi.style.opacity = inLoupe ? clamp(lensK * 1.6).toFixed(3) : '0';
+    if (inLoupe) {
+      const sr = stage.getBoundingClientRect(), l = lens.getBoundingClientRect();
+      cv.style.clipPath = `circle(${Math.max(0, loupe.offsetWidth / 2 * lk - 0.5).toFixed(1)}px at ${(l.left - sr.left + loupe.offsetLeft).toFixed(1)}px ${(l.top - sr.top + loupe.offsetTop).toFixed(1)}px)`;
+    } else cv.style.clipPath = 'none';
+    lens.style.setProperty('--blob', (showT === 0 && step === 0 ? clamp(lensK) : 0).toFixed(3));
     linkUp(dt, lensK);
 
     terryHolder.visible = showT === 0; ribHolder.visible = showT === 1;
@@ -182,6 +197,7 @@ function init() {
       terryHolder.rotation.set(-0.9 + 0.03 * Math.sin(t * 0.3), lerp(-0.38, 0.16, ease(a / 7)) + Math.sin(t * 0.22) * 0.03, 0);
       terryHolder.position.set(0, -0.06 * unit, 0);
     }
+    if (!ribHolder.visible) setFov(30);
     if (ribHolder.visible) {
       // 1 the rib knits itself, row after row; 2 it is pulled open; 3 it snaps back; 4 it turns to show its depth
       const knit = clamp((a - 0.2) / 2.5), n = ribRows.length;
@@ -191,14 +207,17 @@ function init() {
       open = clamp(Math.max(open, pull));
       rib.userData.setOpen(open);
       const turn = ease((a - 5.4) / 1.8) * (1 - pull);
-      ribHolder.scale.setScalar(Math.min(1.95 * Math.min(1, unit / 0.5) / (N * 0.6), fit / (RW * (0.5 + 0.55 * open) + 0.6)));
-      ribHolder.rotation.set(lerp(0.04, 0.2, turn), lerp(-0.08, -0.3, turn) + Math.sin(t * 0.4) * 0.025, 0);
-      ribHolder.position.set(0, 0, 0);
+      // inside the magnifier the camera opens up so that the circle covers exactly what the whole view used to: same framing, same perspective
+      const f = loupe.offsetWidth / stage.clientHeight, wpp = 3.215 / loupe.offsetWidth;
+      setFov(2 * Math.atan(Math.tan(Math.PI / 12) / f) * 180 / Math.PI);
+      ribHolder.scale.setScalar(0.5 - 0.1 * open);
+      ribHolder.rotation.set(lerp(0.04, 0.36, turn), lerp(-0.1, -0.82, turn) + Math.sin(t * 0.4) * 0.025, 0);
+      ribHolder.position.set((loupe.offsetLeft - lens.clientWidth / 2) * wpp, -(loupe.offsetTop - lens.clientHeight / 2) * wpp, 0);
       // the bead: it leads the coloured yarn while it is knitted, then keeps travelling along it
       const fA = clamp((knit * (n + 3.5) - rib.userData.accentRow) / 3.5);
       const u = fA < 1 ? fA : (0.5 + 0.5 * Math.sin((a - 2.7) * 0.55));
       bead.visible = fA > 0.01; if (bead.visible) { ringCentre(accentMesh, clamp(u, 0.01, 0.99), bead.position); bead.position.z += 0.12; }
-      beadLight.intensity = 0;
+      beadLight.intensity = bead.visible ? 2.2 : 0;
       bead.scale.setScalar(0.85 + 0.15 * Math.sin(t * 6));
     }
     renderer.render(scene, camera);
