@@ -46,6 +46,8 @@ The thread wears the colour of what it stitches: black while it writes the word 
 
 `hero-demo-5/` and `hero-demo-6/` are the hoop concept (each folder self-contained, built on `hero-demo-4/`): the sock weaves, is laid flat on a gridded table, an emerald hoop on a steel arm clamps the logo area and pulls the knit tight, a machine stitches the signature inside the ring punch by punch, then the hoop releases and the sock stands back up. `hero-demo-5/` is seen from above (a machine arm ending in an open presser-foot ring); `hero-demo-6/` from a low side angle (the stage is tilted in CSS 3D and an upright machine head is drawn in screen space over it). The only difference between the two pages is the `VIEW` value in the script.
 
+`hero-demo-7/` is the approved hero (a copy of `hero-demo-3/`) followed by the first two steps of the "inside the sock" story, one step per scroll (the page uses scroll snapping). A round magnifier (`story.js`, three.js from `assets/vendor/`, yarn geometry in its own `yarn.js`) shows the terry cushion in the heel, then the rib knit of the leg being knitted row by row, stretched and released. `sock-final.webp` is a capture of the hero's last frame.
+
 `dev/` holds a debug page and is excluded from deploys (`.vercelignore`).
 
 ## QA
