@@ -81,21 +81,23 @@ function init() {
   const N = coarse ? 12 : 15, RW = coarse ? 13 : 16;
   const rib = ribPatch({ radius: 0.128, wales: RW, courses: N, accentRow: Math.floor(N / 2), accent: threadColour() });
   const ribHolder = new THREE.Group(); ribHolder.add(rib); scene.add(ribHolder);
+  const sc2 = document.createElement('canvas'); sc2.width = sc2.height = 128; { const x = sc2.getContext('2d'); x.filter = 'blur(7px)'; x.fillStyle = '#fff'; x.fillRect(16, 16, 96, 96); }
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc2), color: '#4b4170', transparent: true, opacity: 0.2, depthWrite: false })); shade.position.z = -0.42; shade.renderOrder = -1; rib.add(shade);
 
   const ribRows = rib.userData.rows, accentMesh = ribRows[rib.userData.accentRow];
   // a bright bead runs along the one coloured yarn, so the eye can follow a single thread through the knit
-  const bead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 16), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+  const bead = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 16), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
   const beadLight = new THREE.PointLight(0xffffff, 0, 3.2, 1.6); bead.add(beadLight); rib.add(bead);
   // a soft coloured halo, so the travelling light still shows on the pale page
   const hc = document.createElement('canvas'); hc.width = hc.height = 128; { const x = hc.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.22, 'rgba(255,255,255,.75)'); gr.addColorStop(0.55, 'rgba(255,255,255,.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); }
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(hc), color: '#0b6b47', transparent: true, opacity: 0.6, depthWrite: false, depthTest: false })); halo.scale.setScalar(3.4); halo.renderOrder = 5; bead.add(halo);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(hc), color: '#0b6b47', transparent: true, opacity: 0.6, depthWrite: false, depthTest: false })); halo.scale.setScalar(1.5); halo.renderOrder = 5; bead.add(halo);
   const tmp = new THREE.Vector3();
   function ringCentre(mesh, u, out) {       // the centre line of a yarn, read back from its tube
     const { tubular, radial } = mesh.userData, pos = mesh.geometry.attributes.position, i = Math.round(clamp(u) * tubular), w = radial + 1;
     out.set(0, 0, 0); for (let j = 0; j < radial; j++) { tmp.fromBufferAttribute(pos, i * w + j); out.add(tmp); } return out.multiplyScalar(1 / radial);
   }
   function draw(mesh, f) { const n = mesh.geometry.index.count; mesh.geometry.setDrawRange(0, Math.floor(n * clamp(f) / 6) * 6); mesh.visible = f > 0.001; }
-  function setThread() { const c = threadColour(); rib.userData.setColours('#f3f2ee', c); bead.material.color.set(c).lerp(new THREE.Color('#ffffff'), 0.55); beadLight.color.set(c); halo.material.color.set(c).lerp(new THREE.Color('#ffffff'), 0.3); glassIn.uniforms.tint.value.set(c); }
+  function setThread() { const c = threadColour(); rib.userData.setColours('#f3f2ee', c); { const h = {}; bead.material.color.set(c).getHSL(h); bead.material.color.setHSL(h.h, 1, 0.5); halo.material.color.setHSL(h.h, 1, 0.55); } bead.renderOrder = 6; bead.material.depthTest = false; beadLight.color.set(c);  glassIn.uniforms.tint.value.set(c); }
   setThread();
   document.querySelectorAll('.sw').forEach(b => b.addEventListener('click', () => setTimeout(setThread, 0)));
 
@@ -143,7 +145,7 @@ function init() {
     const rr = Math.max(14, p.width * 0.075);
     ring.setAttribute('cx', spot.x.toFixed(1)); ring.setAttribute('cy', spot.y.toFixed(1)); ring.setAttribute('r', Math.max(0, rr * (0.6 + 0.4 * spot.on)).toFixed(1));
     const inL = false, cx = l.left - s.left + (inL ? loupe.offsetLeft : l.width / 2), cy = l.top - s.top + (inL ? loupe.offsetTop : l.height / 2), dx = cx - spot.x, dy = cy - spot.y, L = Math.hypot(dx, dy) || 1;
-    const ax = spot.x + dx / L * rr, ay = spot.y + dy / L * rr, er = step === 1 && ribHalf ? ribHalf + 12 : l.width * 0.4, bx = cx - dx / L * er, by = cy - dy / L * er;
+    const ax = spot.x + dx / L * rr, ay = spot.y + dy / L * rr, er = step === 1 && ribHalf ? ribHalf + 3 : l.width * 0.4, bx = cx - dx / L * er, by = cy - dy / L * er;
     const sag = Math.min(60, L * 0.12);
     link.setAttribute('d', `M${ax.toFixed(1)} ${ay.toFixed(1)} Q${((ax + bx) / 2).toFixed(1)} ${((ay + by) / 2 + sag).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`);
     svg.style.opacity = (spot.on * clamp(lensK * 1.4)).toFixed(3);
@@ -209,8 +211,9 @@ function init() {
       ribRows.forEach((m, j) => draw(m, clamp((knit * (n + 3.5) - j) / 3.5)));
       const o1 = ease((a - 3.0) / 1.0), rel = spring((a - 4.5) / 1.0);
       let open = o1 * (1 - 0.72 * rel) + (a > 5.5 ? 0.035 * Math.sin((a - 5.5) * 0.9) : 0);
-      open = clamp(Math.max(open, pull));
+      open = clamp(Math.max(open, pull)) * 0.62;   // floating free, a full stretch opens gaps the page shows through; this much still reads as knit
       rib.userData.setOpen(open);
+      { const kn = clamp((a - 0.2) / 2.5); shade.scale.set((RW * (0.5 + 0.55 * open) + 0.1) * 1.33, (N * 0.6 * kn + 0.1) * 1.33, 1); shade.position.y = -N * 0.6 * (1 - kn) / 2; shade.material.opacity = 0.2 * clamp(kn * 4); }
       const turn = ease((a - 5.4) / 1.8) * (1 - pull);
       // the whole swatch floats free beside the sock, like the terry one, sized to stay inside the stage even when pulled open
       const base = 0.5 - 0.1 * open, sc = Math.min((small ? 1.3 : 1.6) * Math.min(1, unit / 0.5) / (N * 0.62), fitRib / (RW * (0.5 + 0.55 * open) + 0.8)), g = sc / base;
@@ -222,8 +225,8 @@ function init() {
       // the bead: it leads the coloured yarn while it is knitted, then keeps travelling along it
       const fA = clamp((knit * (n + 3.5) - rib.userData.accentRow) / 3.5);
       const u = fA < 1 ? fA : (0.5 + 0.5 * Math.sin((a - 2.7) * 0.55));
-      bead.visible = fA > 0.01; if (bead.visible) { ringCentre(accentMesh, clamp(u, 0.01, 0.99), bead.position); bead.position.z += 0.12; }
-      beadLight.intensity = bead.visible ? 5 * g * g : 0;
+      bead.visible = fA > 0.01; if (bead.visible) { ringCentre(accentMesh, clamp(u, 0.05, 0.95), bead.position); bead.position.z += 0.12; }
+      beadLight.intensity = bead.visible ? 3 * g * g : 0;
       bead.scale.setScalar(0.85 + 0.15 * Math.sin(t * 6));
     }
     renderer.render(scene, camera);
