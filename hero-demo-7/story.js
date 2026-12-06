@@ -137,7 +137,7 @@ function init() {
     spot.on += ((step >= 0 ? 1 : 0) - spot.on) * k;
     const rr = Math.max(14, p.width * 0.075);
     ring.setAttribute('cx', spot.x.toFixed(1)); ring.setAttribute('cy', spot.y.toFixed(1)); ring.setAttribute('r', Math.max(0, rr * (0.6 + 0.4 * spot.on)).toFixed(1));
-    const inL = step === 1, cx = l.left - s.left + (inL ? loupe.offsetLeft : l.width / 2), cy = l.top - s.top + (inL ? loupe.offsetTop : l.height / 2), dx = cx - spot.x, dy = cy - spot.y, L = Math.hypot(dx, dy) || 1;
+    const inL = false, cx = l.left - s.left + (inL ? loupe.offsetLeft : l.width / 2), cy = l.top - s.top + (inL ? loupe.offsetTop : l.height / 2), dx = cx - spot.x, dy = cy - spot.y, L = Math.hypot(dx, dy) || 1;
     const ax = spot.x + dx / L * rr, ay = spot.y + dy / L * rr, er = inL ? loupe.offsetWidth / 2 + 10 : l.width * 0.4, bx = cx - dx / L * er, by = cy - dy / L * er;
     const sag = Math.min(60, L * 0.12);
     link.setAttribute('d', `M${ax.toFixed(1)} ${ay.toFixed(1)} Q${((ax + bx) / 2).toFixed(1)} ${((ay + by) / 2 + sag).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`);
@@ -157,14 +157,14 @@ function init() {
     if (reduce) lensK = step < 0 ? 0 : 1;
     cv.style.opacity = clamp(lensK).toFixed(3);
     // step 2 lives inside the magnifier: the canvas is cut to its circle and the dark glass sits behind it
-    const inLoupe = showT === 1, lk = inLoupe ? Math.max(0.001, clamp(lensK)) : 0.001;
+    const inLoupe = false, lk = inLoupe ? Math.max(0.001, clamp(lensK)) : 0.001;
     loupe.style.transform = loupeHi.style.transform = `translate(-50%,-50%) scale(${lk.toFixed(4)})`;
     loupe.style.opacity = loupeHi.style.opacity = inLoupe ? clamp(lensK * 1.6).toFixed(3) : '0';
     if (inLoupe) {
       const sr = stage.getBoundingClientRect(), l = lens.getBoundingClientRect();
       cv.style.clipPath = `circle(${Math.max(0, loupe.offsetWidth / 2 * lk - 0.5).toFixed(1)}px at ${(l.left - sr.left + loupe.offsetLeft).toFixed(1)}px ${(l.top - sr.top + loupe.offsetTop).toFixed(1)}px)`;
     } else cv.style.clipPath = 'none';
-    lens.style.setProperty('--blob', (showT === 0 && step === 0 ? clamp(lensK) : 0).toFixed(3));
+    lens.style.setProperty('--blob', (step >= 0 ? clamp(lensK) : 0).toFixed(3));
     linkUp(dt, lensK);
 
     terryHolder.visible = showT === 0; ribHolder.visible = showT === 1;
@@ -207,17 +207,17 @@ function init() {
       open = clamp(Math.max(open, pull));
       rib.userData.setOpen(open);
       const turn = ease((a - 5.4) / 1.8) * (1 - pull);
-      // inside the magnifier the camera opens up so that the circle covers exactly what the whole view used to: same framing, same perspective
-      const f = loupe.offsetWidth / stage.clientHeight, wpp = 3.215 / loupe.offsetWidth;
-      setFov(2 * Math.atan(Math.tan(Math.PI / 12) / f) * 180 / Math.PI);
-      ribHolder.scale.setScalar(0.5 - 0.1 * open);
+      // the whole swatch floats free beside the sock, like the terry one, sized to stay inside the stage even when pulled open
+      const base = 0.5 - 0.1 * open, sc = Math.min(1.6 * Math.min(1, unit / 0.5) / (N * 0.62), fit / (RW * (0.5 + 0.55 * open) + 0.8)), g = sc / base;
+      ribHolder.scale.setScalar(sc);
       ribHolder.rotation.set(lerp(0.04, 0.36, turn), lerp(-0.1, -0.82, turn) + Math.sin(t * 0.4) * 0.025, 0);
-      ribHolder.position.set((loupe.offsetLeft - lens.clientWidth / 2) * wpp, -(loupe.offsetTop - lens.clientHeight / 2) * wpp, 0);
+      ribHolder.position.set(0, 0, 0);
+      beadLight.distance = 3.2 * g;
       // the bead: it leads the coloured yarn while it is knitted, then keeps travelling along it
       const fA = clamp((knit * (n + 3.5) - rib.userData.accentRow) / 3.5);
       const u = fA < 1 ? fA : (0.5 + 0.5 * Math.sin((a - 2.7) * 0.55));
       bead.visible = fA > 0.01; if (bead.visible) { ringCentre(accentMesh, clamp(u, 0.01, 0.99), bead.position); bead.position.z += 0.12; }
-      beadLight.intensity = bead.visible ? 2.2 : 0;
+      beadLight.intensity = bead.visible ? 2.2 * g * g : 0;
       bead.scale.setScalar(0.85 + 0.15 * Math.sin(t * 6));
     }
     renderer.render(scene, camera);
