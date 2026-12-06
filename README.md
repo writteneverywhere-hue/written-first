@@ -48,6 +48,8 @@ The thread wears the colour of what it stitches: black while it writes the word 
 
 `hero-demo-7/` is the approved hero (a copy of `hero-demo-3/`) followed by the first two steps of the "inside the sock" story, one step per scroll (the page uses scroll snapping). A round magnifier (`story.js`, three.js from `assets/vendor/`, yarn geometry in its own `yarn.js`) shows the terry cushion in the heel, then the rib knit of the leg being knitted row by row, stretched and released. `sock-final.webp` is a capture of the hero's last frame.
 
+`hero-demo-8/` is a frozen copy of `hero-demo-7/` as it was when the weaving step was shown inside the round magnifier (commit 72441b4), kept so the two presentations can be compared side by side.
+
 `dev/` holds a debug page and is excluded from deploys (`.vercelignore`).
 
 ## QA
