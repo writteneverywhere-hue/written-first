@@ -87,9 +87,9 @@ function refresh(mesh, points) {
 }
 
 /* ---------- 1×1 rib ---------- */
-export function ribPatch({ wales = 10, courses = 9, base = '#f3f2ee', accent = '#2342d4', accentRow = 4 } = {}) {
+export function ribPatch({ wales = 10, courses = 9, base = '#f3f2ee', accent = '#2342d4', accentRow = 4, radius = 0.1 } = {}) {
   const group = new THREE.Group();
-  const H = 0.6, R = 0.1;
+  const H = 0.6, R = radius;
   const matBase = yarnMaterial(base), matAccent = yarnMaterial(accent, { sheen: '#bcd0ff' });
   const rows = [];
   const build = (open) => {
