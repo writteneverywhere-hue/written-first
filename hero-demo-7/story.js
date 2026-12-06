@@ -221,7 +221,7 @@ function init() {
       beadLight.distance = 3.2 * g;
       // the bead: it leads the coloured yarn while it is knitted, then keeps travelling along it
       const fA = clamp((knit * (n + 3.5) - rib.userData.accentRow) / 3.5);
-      const u = fA < 1 ? fA : (0.5 - 0.5 * Math.cos((a - 2.7) * 1.7));   // quick, like it looked through the magnifier
+      const u = fA < 1 ? fA : (0.5 + 0.5 * Math.sin((a - 2.7) * 0.55));
       bead.visible = fA > 0.01; if (bead.visible) { ringCentre(accentMesh, clamp(u, 0.01, 0.99), bead.position); bead.position.z += 0.12; }
       beadLight.intensity = bead.visible ? 5 * g * g : 0;
       bead.scale.setScalar(0.85 + 0.15 * Math.sin(t * 6));
