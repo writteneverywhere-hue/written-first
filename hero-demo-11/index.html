@@ -129,6 +129,8 @@ h1 em{font-style:italic;color:var(--emerald)}
 .knitlogo{background:#eceaf2}
 .knitlogo::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 10px 22px -12px rgba(255,255,255,.5),inset 0 -18px 30px -16px rgba(30,25,50,.35)}
 .knitlogo{--lc:#0b6b47}
+.laserfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.laser{display:none}
 /* the diamond in the picture is dark; this lays the thread colour over it so it matches the sock */
 .knitlogo .dia{position:absolute;inset:0;background:var(--lc);-webkit-clip-path:polygon(91.44% 37.11%, 99.11% 46.33%, 91.44% 55.56%, 83.78% 46.33%);clip-path:polygon(91.44% 37.11%, 99.11% 46.33%, 91.44% 55.56%, 83.78% 46.33%);mix-blend-mode:screen;opacity:.9;filter:saturate(1.15)}
 /* the light: a small hot point with a soft coloured glow that brightens the thread it passes over. Sized in em; the script sets font-size from the circle. */
@@ -180,7 +182,7 @@ h1 em{font-style:italic;color:var(--emerald)}
       </article>
     </div>
     <div class="story__sock"><img id="storySock" src="/hero-demo-11/sock-final.webp" alt="The finished white Written sock" width="1120" height="1400"></div>
-    <div class="lens" id="lens"><i class="loupe" id="loupe"></i><i class="loupe-hi" id="loupeHi"><span class="knitlogo" id="knitLogo"><img src="/hero-demo-11/knit-logo.webp" alt="" width="900" height="900"><i class="dia"></i><b class="laser" id="laser"></b></span></i></div>
+    <div class="lens" id="lens"><i class="loupe" id="loupe"></i><i class="loupe-hi" id="loupeHi"><span class="knitlogo" id="knitLogo"><img src="/hero-demo-11/knit-logo.webp" alt="" width="900" height="900"><i class="dia"></i><canvas class="laserfx" id="laserFx"></canvas><b class="laser" id="laser"></b></span></i></div>
     <canvas id="lensGL" role="img" aria-label="The sock's yarn, magnified"></canvas>
     <svg id="storyLink" aria-hidden="true"><path/><circle/></svg>
     <ol class="story__rail" aria-hidden="true"><i></i><i></i></ol>

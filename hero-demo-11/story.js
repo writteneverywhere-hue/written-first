@@ -105,7 +105,40 @@ function init() {
   // the light's route as one polyline with distances; the picture is shown slightly enlarged and shifted, so the route is too
   const IMG = { k: 1, dx: 0 }, route = []; { let len = 0; ROUTE.forEach((st, k) => { let L = 0; st.forEach((q, i) => { if (i) L += Math.hypot(q[0] - st[i - 1][0], q[1] - st[i - 1][1]); });
     st.forEach((q, i) => { const x = (q[0] - 0.5) * IMG.k + 0.5 + IMG.dx, y = (q[1] - 0.5) * IMG.k + 0.5; if (i) len += Math.hypot(x - route[route.length - 1].x, y - route[route.length - 1].y); route.push({ x, y, s: len, pen: i > 0 }); }); len += 0.03; }); route.total = len; }
-  let ri = 0; const lz = { x: -1, y: -1 };
+  let ri = 0, fxOn = 0; const lz = { x: -1, y: -1 };
+  // the laser: a beam coming down from an emitter above the circle to a white-hot point on the thread, a glowing line it leaves behind for a moment, and sparks
+  const fx = document.getElementById('laserFx'), fc = fx.getContext('2d'), trail = [], sparks = []; let fxClear = true;
+  function drawLaser(t, dt, on) {
+    const D = knitLogo.clientWidth, dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.round(D * dpr);
+    if (fx.width !== W) { fx.width = fx.height = W; }
+    if (on <= 0.001 && !trail.length && !sparks.length) { if (!fxClear) { fc.clearRect(0, 0, W, W); fxClear = true; } return; }
+    fxClear = false; fc.clearRect(0, 0, W, W);
+    const col = getComputedStyle(knitLogo).getPropertyValue('--lc').trim() || '#0b6b47', c = new THREE.Color(col), hs = {}; c.getHSL(hs);
+    const rgb = l => { const q = new THREE.Color().setHSL(hs.h, 1, l); return `${Math.round(q.r * 255)},${Math.round(q.g * 255)},${Math.round(q.b * 255)}`; }, hot = rgb(0.56), pale = rgb(0.8);
+    const u = W / 100, px = lz.x * W, py = lz.y * W, flick = 0.86 + 0.14 * Math.sin(t * 61) * Math.sin(t * 23);
+    if (on > 0.001 && lz.x >= 0) { const last = trail[trail.length - 1]; if (!last || Math.hypot(last.x - px, last.y - py) > u * 0.5) trail.push({ x: px, y: py, t });
+      if (Math.random() < dt * 70) { const an = -Math.PI / 2 + (Math.random() - 0.5) * 2.6, sp = u * (10 + Math.random() * 26); sparks.push({ x: px, y: py, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, t, life: 0.25 + Math.random() * 0.35 }); } }
+    while (trail.length && t - trail[0].t > 1.1) trail.shift();
+    fc.lineCap = fc.lineJoin = 'round';
+    // the line the laser has just drawn: it glows, then cools
+    for (let i = 1; i < trail.length; i++) { const a0 = trail[i - 1], a1 = trail[i]; if (Math.hypot(a1.x - a0.x, a1.y - a0.y) > u * 6) continue; const age = 1 - (t - a1.t) / 1.1;
+      fc.strokeStyle = `rgba(${hot},${(0.55 * age * age).toFixed(3)})`; fc.lineWidth = u * (1.1 + 2.2 * age); fc.beginPath(); fc.moveTo(a0.x, a0.y); fc.lineTo(a1.x, a1.y); fc.stroke();
+      fc.strokeStyle = `rgba(255,255,255,${(0.9 * age * age * age).toFixed(3)})`; fc.lineWidth = u * 0.7; fc.beginPath(); fc.moveTo(a0.x, a0.y); fc.lineTo(a1.x, a1.y); fc.stroke(); }
+    // sparks
+    for (let i = sparks.length - 1; i >= 0; i--) { const sp = sparks[i], age = (t - sp.t) / sp.life; if (age >= 1) { sparks.splice(i, 1); continue; }
+      sp.vy += u * 60 * dt; sp.x += sp.vx * dt; sp.y += sp.vy * dt; fc.strokeStyle = `rgba(${pale},${(1 - age).toFixed(3)})`; fc.lineWidth = u * 0.45; fc.beginPath(); fc.moveTo(sp.x, sp.y); fc.lineTo(sp.x - sp.vx * 0.03, sp.y - sp.vy * 0.03); fc.stroke(); }
+    if (on > 0.001 && lz.x >= 0) {
+      // the beam, from the emitter above the circle down to the point
+      const ex = W * 0.6, ey = -W * 0.08, gb = fc.createLinearGradient(ex, ey, px, py); gb.addColorStop(0, `rgba(${hot},0)`); gb.addColorStop(0.25, `rgba(${hot},${(0.5 * on * flick).toFixed(3)})`); gb.addColorStop(1, `rgba(${hot},${(0.95 * on * flick).toFixed(3)})`);
+      fc.strokeStyle = gb; fc.lineWidth = u * 1.5; fc.beginPath(); fc.moveTo(ex, ey); fc.lineTo(px, py); fc.stroke();
+      const gw = fc.createLinearGradient(ex, ey, px, py); gw.addColorStop(0, 'rgba(255,255,255,0)'); gw.addColorStop(0.3, `rgba(255,255,255,${(0.55 * on).toFixed(3)})`); gw.addColorStop(1, `rgba(255,255,255,${(1 * on).toFixed(3)})`);
+      fc.strokeStyle = gw; fc.lineWidth = u * 0.42; fc.beginPath(); fc.moveTo(ex, ey); fc.lineTo(px, py); fc.stroke();
+      // the white-hot point where it lands, with a flare
+      const r = u * 6.5 * flick, g = fc.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, `rgba(255,255,255,${on.toFixed(3)})`); g.addColorStop(0.18, `rgba(${pale},${(0.95 * on).toFixed(3)})`); g.addColorStop(0.45, `rgba(${hot},${(0.5 * on).toFixed(3)})`); g.addColorStop(1, `rgba(${hot},0)`);
+      fc.fillStyle = g; fc.beginPath(); fc.arc(px, py, r, 0, 6.2832); fc.fill();
+      fc.strokeStyle = `rgba(255,255,255,${(0.8 * on * flick).toFixed(3)})`; fc.lineWidth = u * 0.3; const fl = u * 7 * flick; fc.beginPath(); fc.moveTo(px - fl, py); fc.lineTo(px + fl, py); fc.moveTo(px, py - fl * 0.6); fc.lineTo(px, py + fl * 0.6); fc.stroke();
+    }
+  }
   let step = -1, prev = -1, t0 = 0, inView = false, raf = 0, hold = 0, holdT = 0, dragging = false, dragX = 0, pull = 0, pullT = 0;
   function measure() {
     const r = root.getBoundingClientRect(), vh = window.innerHeight;
@@ -231,9 +264,9 @@ function init() {
       if (u >= 0 && u <= 1) { const d = u * route.total; if (d < route[ri].s) ri = 0; while (ri < route.length - 2 && route[ri + 1].s <= d) ri++;
         const p0 = route[ri], p1 = route[ri + 1], f = p1.pen ? clamp((d - p0.s) / Math.max(1e-5, p1.s - p0.s)) : 1, tx = lerp(p0.x, p1.x, f), ty = lerp(p0.y, p1.y, f);
         if (u < 0.01 || lz.x < 0) { lz.x = tx; lz.y = ty; } else { const e = 1 - Math.exp(-dt * 30); lz.x += (tx - lz.x) * e; lz.y += (ty - lz.y) * e; }
-        const D = knitLogo.clientWidth; laserEl.style.fontSize = Math.max(4.5, D * 0.028).toFixed(1) + 'px'; laserEl.style.transform = `translate(${(lz.x * D).toFixed(1)}px,${(lz.y * D).toFixed(1)}px)`;
-        laserEl.style.opacity = (clamp(u * 40) * clamp((1 - u) * 40) * k).toFixed(3); }
-      else { laserEl.style.opacity = '0'; lz.x = -1; }
+        fxOn = clamp(u * 40) * clamp((1 - u) * 40) * k; }
+      else { fxOn = 0; lz.x = -1; }
+      drawLaser(t, dt, fxOn);
     }
     renderer.render(scene, camera);
     if (inView) raf = requestAnimationFrame(frame);
