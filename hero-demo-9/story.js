@@ -6,7 +6,7 @@
    ========================================================= */
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { PEN, T_SCRIPT } from './pen.js';
+import { STROKES, DIAMOND, T_SCRIPT } from './pen.js';
 import { ribPatch, terryPatch, yarnMaterial } from './yarn.js';
 
 const root = document.getElementById('story'), stage = document.getElementById('storyStage');
@@ -91,29 +91,26 @@ function init() {
   const bead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 16), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
   const beadLight = new THREE.PointLight(0xffffff, 0, 3.2, 1.6); bead.add(beadLight); rib.add(bead);
   const tmp = new THREE.Vector3();
-  // the Written script as thread lying on the knit: one tube per pen stroke, revealed in writing order
+  // Written, drawn by the light itself: each pen stroke is a thin bright line with a soft glow around it, revealed in writing order
   const script = new THREE.Group(); rib.add(script);
-  const LW = 5.0, PK = LW / 930, ZF = 0.3, RAD = 8, toV = p => new THREE.Vector3((p[0] - 483) * PK, -(p[1] - 204) * PK, ZF);
-  const ink = yarnMaterial('#17171a', { sheen: '#8a8a92', repeat: 40 }); ink.roughness = 0.6;
-  const capGeo = new THREE.SphereGeometry(0.085, 12, 8);      // rounded thread ends, and no open tube mouths where strokes meet
-  const strokes = []; { let cur = null;
-    PEN.forEach((p, i) => { if (p[2] >= T_SCRIPT && i > 0 && PEN[i - 1][2] < T_SCRIPT) cur = null; if (p[2] > T_SCRIPT) return; if (!cur || p[3] === 0) { cur = { pts: [], t0: p[2], t1: p[2] }; strokes.push(cur); } cur.pts.push(toV(p)); cur.t1 = p[2]; });
-    for (let i = strokes.length - 1; i >= 0; i--) if (strokes[i].pts.length < 2) strokes.splice(i, 1);
-    strokes.forEach(st => { st.curve = new THREE.CatmullRomCurve3(st.pts, false, 'centripetal'); st.seg = st.pts.length * 7;
-      st.mesh = new THREE.Mesh(new THREE.TubeGeometry(st.curve, st.seg, 0.085, RAD), ink); st.mesh.castShadow = !coarse; st.mesh.geometry.setDrawRange(0, 0); script.add(st.mesh);
-      st.capA = new THREE.Mesh(capGeo, ink); st.capA.position.copy(st.pts[0]); st.capB = new THREE.Mesh(capGeo, ink); st.capB.position.copy(st.pts[st.pts.length - 1]); st.capA.visible = st.capB.visible = false; script.add(st.capA, st.capB); }); }
-  // the diamond: satin stitches back and forth, in the thread colour
-  const diaMat = yarnMaterial('#0b6b47', { repeat: 6 }); const dia = { rows: [] }; { const cx = (922 - 483) * PK + 0.13, cy = -(209.7 - 204) * PK, R = 0.2, n = 11, r = R / n * 0.98;
-    for (let j = 0; j < n; j++) { const v = -1 + (2 * j + 1) / n, w = Math.max(0.012, (1 - Math.abs(v)) * R - r * 0.4);
-      const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, 2 * w, 4, 10), diaMat); m.rotation.z = Math.PI / 2; m.position.set(cx, cy - v * R, ZF - 0.02); m.visible = false; m.userData = { w, sgn: j % 2 ? 1 : -1 }; script.add(m); dia.rows.push(m); } }
+  const LW = 5.3, PK = LW / 930, ZF = 0.32, RAD = 8, toV = p => new THREE.Vector3((p[0] - 483) * PK, -(p[1] - 204) * PK, ZF);
+  const laser = [
+    { r: 0.03, mat: new THREE.MeshBasicMaterial({ color: '#ffffff' }) },                                                               // hot core
+    { r: 0.058, mat: new THREE.MeshBasicMaterial({ color: '#0b6b47', transparent: true, opacity: 0.4, depthWrite: false }) },         // glow
+    { r: 0.105, mat: new THREE.MeshBasicMaterial({ color: '#0b6b47', transparent: true, opacity: 0.14, depthWrite: false }) }           // haze
+  ];
+  const capGeo = new THREE.SphereGeometry(0.03, 10, 8);
+  const strokes = STROKES.concat([DIAMOND]).map((pp, k) => { const isDia = k === STROKES.length, pts = pp.map(toV), st = { t0: pp[0][2], t1: pp[pp.length - 1][2], seg: Math.max(12, pts.length * (isDia ? 10 : 7)), isDia, meshes: [] };
+    st.curve = isDia ? new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0) : new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+    laser.forEach((L, li) => { const m = new THREE.Mesh(new THREE.TubeGeometry(st.curve, st.seg, L.r, RAD), L.mat); m.renderOrder = 4 - li; m.geometry.setDrawRange(0, 0); script.add(m); st.meshes.push(m); });
+    st.capA = new THREE.Mesh(capGeo, laser[0].mat); st.capA.position.copy(pts[0]); st.capA.visible = false; script.add(st.capA); return st; });
+  { let prev = 0; strokes.forEach(st => { if (!(st.t1 > st.t0)) st.t0 = Math.max(prev, st.t1 - 0.004); prev = st.t1; }); }   // a stroke with no time of its own gets a short slot
   const tip = new THREE.Vector3();
-  function write(tau) {                     // tau 0..1 over script + diamond; returns true while the pen is down somewhere
+  function write(tau) {                     // tau 0..1 over script + diamond; returns true while the light is drawing
     let live = null;
-    strokes.forEach(st => { const f = st.t1 > st.t0 ? clamp((tau - st.t0) / (st.t1 - st.t0)) : (tau >= st.t0 ? 1 : 0); st.mesh.geometry.setDrawRange(0, Math.floor(f * st.seg) * RAD * 6); st.capA.visible = f > 0.001; st.capB.visible = f >= 1; if (tau >= st.t0 && tau <= T_SCRIPT) { live = st; live.f = f; } });
-    const fd = clamp((tau - T_SCRIPT) / (1 - T_SCRIPT)), nd = dia.rows.length, kd = fd * nd, jd = Math.min(nd - 1, Math.floor(kd));
-    dia.rows.forEach((m, j) => { const g = clamp(kd - j); m.visible = g > 0.02; m.scale.set(1, Math.max(0.05, g), 1); m.position.x = m.userData.x0 === undefined ? (m.userData.x0 = m.position.x) : m.userData.x0; m.position.x += m.userData.sgn * m.userData.w * (g - 1); });   // each satin stitch is laid from one side to the other
-    if (tau <= 0 || tau >= 1) return false;
-    if (tau > T_SCRIPT) { const m = dia.rows[jd], g = clamp(kd - jd); tip.set(m.userData.x0 + m.userData.sgn * m.userData.w * (2 * g - 1), m.position.y, ZF); } else if (live) live.curve.getPointAt(clamp(live.f), tip);
+    strokes.forEach(st => { const f = clamp((tau - st.t0) / Math.max(1e-4, st.t1 - st.t0)), n = Math.floor(f * st.seg) * RAD * 6; st.meshes.forEach(m => m.geometry.setDrawRange(0, n)); st.capA.visible = f > 0.001; if (tau >= st.t0) { live = st; live.f = f; } });
+    if (tau <= 0 || tau >= 1 || !live) return false;
+    live.curve.getPointAt(clamp(live.f), tip);
     return true;
   }
 
@@ -122,7 +119,7 @@ function init() {
     out.set(0, 0, 0); for (let j = 0; j < radial; j++) { tmp.fromBufferAttribute(pos, i * w + j); out.add(tmp); } return out.multiplyScalar(1 / radial);
   }
   function draw(mesh, f) { const n = mesh.geometry.index.count; mesh.geometry.setDrawRange(0, Math.floor(n * clamp(f) / 6) * 6); mesh.visible = f > 0.001; }
-  function setThread() { const c = threadColour(); rib.userData.setColours('#f3f2ee', '#f3f2ee'); diaMat.color.set(c); bead.material.color.set(c).lerp(new THREE.Color('#ffffff'), 0.35); beadLight.color.set(c); glassIn.uniforms.tint.value.set(c); }
+  function setThread() { const c = threadColour(); rib.userData.setColours('#f3f2ee', '#f3f2ee'); { const h = {}; new THREE.Color(c).getHSL(h); laser[0].mat.color.setHSL(h.h, 1, 0.4); laser[1].mat.color.setHSL(h.h, 1, 0.55); laser[2].mat.color.setHSL(h.h, 1, 0.6); } bead.material.color.set(c).lerp(new THREE.Color('#ffffff'), 0.35); beadLight.color.set(c); glassIn.uniforms.tint.value.set(c); }
   setThread();
   document.querySelectorAll('.sw').forEach(b => b.addEventListener('click', () => setTimeout(setThread, 0)));
 
@@ -166,7 +163,7 @@ function init() {
     if (!spot.on) { spot.x = tx; spot.y = ty; } spot.x += (tx - spot.x) * k; spot.y += (ty - spot.y) * k;
     spot.on += ((step >= 0 ? 1 : 0) - spot.on) * k;
     const rr = Math.max(14, p.width * lerp(0.075, 0.125, lk2));
-    if (mag) { const Z = 1.32, d = 2 * rr - 2; mag.style.width = mag.style.height = d + 'px'; mag.style.transform = `translate(${(spot.x - d / 2).toFixed(1)}px,${(spot.y - d / 2).toFixed(1)}px)`; mag.style.backgroundSize = `${(p.width * Z).toFixed(1)}px ${(p.height * Z).toFixed(1)}px`;
+    if (mag) { const Z = 1.2, d = 2 * rr - 2; mag.style.width = mag.style.height = d + 'px'; mag.style.transform = `translate(${(spot.x - d / 2).toFixed(1)}px,${(spot.y - d / 2).toFixed(1)}px)`; mag.style.backgroundSize = `${(p.width * Z).toFixed(1)}px ${(p.height * Z).toFixed(1)}px`;
       mag.style.backgroundPosition = `${(d / 2 - (spot.x - (p.left - s.left)) * Z).toFixed(1)}px ${(d / 2 - (spot.y - (p.top - s.top)) * Z).toFixed(1)}px`; mag.style.opacity = (clamp((lk2 - 0.965) * 30) * spot.on).toFixed(3); /* the glass only appears once the ring has reached the logo */ }
     ring.setAttribute('cx', spot.x.toFixed(1)); ring.setAttribute('cy', spot.y.toFixed(1)); ring.setAttribute('r', Math.max(0, rr * (0.6 + 0.4 * spot.on)).toFixed(1));
     const inL = step === 1, cx = l.left - s.left + (inL ? loupe.offsetLeft : l.width / 2), cy = l.top - s.top + (inL ? loupe.offsetTop : l.height / 2), dx = cx - spot.x, dy = cy - spot.y, L = Math.hypot(dx, dy) || 1;
@@ -250,7 +247,8 @@ function init() {
       ribHolder.position.set((loupe.offsetLeft - lens.clientWidth / 2) * wpp, -(loupe.offsetTop - lens.clientHeight / 2) * wpp, 0);
       // the light is the pen: it writes the script, then stitches the diamond
       const w = a - T_WRITE, tau = w <= 0 ? 0 : w < D_SCRIPT ? Math.pow(w / D_SCRIPT, 1.18) * T_SCRIPT : T_SCRIPT + clamp((w - D_SCRIPT) / D_DIA) * (1 - T_SCRIPT);
-      bead.visible = write(tau); if (bead.visible) { bead.position.copy(tip); bead.position.z += 0.16; }
+      bead.visible = write(tau); if (bead.visible) { bead.position.copy(tip); bead.position.z += 0.1; }
+      laser[1].mat.opacity = 0.4 + 0.06 * Math.sin(t * 9); laser[2].mat.opacity = 0.14 + 0.03 * Math.sin(t * 7 + 1);   // the line hums a little, like a beam
       beadLight.intensity = bead.visible ? 2.2 : 0;
       bead.scale.setScalar(0.85 + 0.15 * Math.sin(t * 6));
     }
