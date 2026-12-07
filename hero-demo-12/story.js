@@ -131,8 +131,8 @@ function init() {
     ic.globalCompositeOperation = 'source-over'; ic.clearRect(0, 0, RW_, RW_); ic.drawImage(inkImg, 0, 0, RW_, RW_); ic.globalCompositeOperation = 'destination-in'; ic.drawImage(maskCv, 0, 0);
     inkFx.style.opacity = fade.toFixed(3); diaEl.style.opacity = (0.9 * dk * fade).toFixed(3);
     tc.globalCompositeOperation = 'source-over'; tc.clearRect(0, 0, 320, 320); tc.drawImage(inkFx, 0, 0, 320, 320); tc.globalCompositeOperation = 'source-in'; tc.fillStyle = `rgb(${L_DEEP})`; tc.fillRect(0, 0, 320, 320);
-    hc.clearRect(0, 0, 320, 320); hc.filter = 'blur(10px)'; hc.globalAlpha = 0.95; for (let n = 0; n < 5; n++) hc.drawImage(tmpCv, 0, 0);   /* twice the first version: wider and stronger */ hc.filter = 'none'; hc.globalAlpha = 1;
-    haloFx.style.opacity = ((0.9 + 0.1 * Math.sin(performance.now() / 1000 * 2.2)) * fade).toFixed(3);
+    hc.clearRect(0, 0, 320, 320); hc.filter = 'blur(5px)'; hc.globalAlpha = 0.9; hc.drawImage(tmpCv, 0, 0); hc.drawImage(tmpCv, 0, 0); hc.filter = 'none'; hc.globalAlpha = 1;
+    haloFx.style.opacity = ((0.55 + 0.12 * Math.sin(performance.now() / 1000 * 2.2)) * fade).toFixed(3);
   }
   // the light: the same glowing bead that ran along the coloured yarn, now rushing along the letters and lighting the knit around it
   const fx = document.getElementById('laserFx'), fc = fx.getContext('2d'), trail = [], sparks = []; let fxClear = true;
