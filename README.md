@@ -52,6 +52,8 @@ The thread wears the colour of what it stitches: black while it writes the word 
 
 `hero-demo-9/` continues from `hero-demo-8/`: after the white rib has knitted, stretched and sprung back, the ring on the sock travels to the Written logo (and enlarges it slightly, like a small magnifier), and inside the big magnifier the light writes the Written script on the knit in black thread, then stitches the diamond. The pen path is in `pen.js` (from `tools/emb/pen.min.json`).
 
+`hero-demo-10/` is `hero-demo-9/` with the coloured yarn row back: the light travels along the coloured row as in `hero-demo-8/`, then drops down onto the knit, writes Written in black, and returns to the row.
+
 `dev/` holds a debug page and is excluded from deploys (`.vercelignore`).
 
 ## QA
