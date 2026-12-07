@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ribPatch, terryPatch } from './yarn.js';
-import { logoKnit } from './logo-knit.js';
+import { STROKES, DIAMOND } from './pen.js';
 
 const root = document.getElementById('story'), stage = document.getElementById('storyStage');
 const lens = document.getElementById('lens'), cv = document.getElementById('lensGL');
@@ -23,7 +23,7 @@ const back = x => { x = clamp(x); const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * M
 const spring = x => { x = clamp(x); return x === 0 ? 0 : x === 1 ? 1 : Math.pow(2, -9 * x) * Math.sin((x * 10 - 0.75) * (2 * Math.PI) / 3) + 1; };
 
 // where on the sock photo each chapter looks (fractions of the image)
-const SPOT = [[0.70, 0.672], [0.48, 0.232]];   // heel; and the Written logo, which is what the magnifier shows in step 2
+const SPOT = [[0.70, 0.672], [0.515, 0.43], [0.48, 0.232]];   // heel, leg, and the Written logo on the photo
 
 let renderer;
 try {
@@ -32,13 +32,13 @@ try {
 
 if (!renderer) {
   root.classList.add('no-gl');
-  const follow = () => { const r = root.getBoundingClientRect(), vh = window.innerHeight; chapsOn(-r.top / vh < 0.5 ? 0 : 1); };
+  const follow = () => { const r = root.getBoundingClientRect(), vh = window.innerHeight; const p = -r.top / vh; chapsOn(p < 0.5 ? 0 : p < 1.5 ? 1 : 2); };
   window.addEventListener('scroll', follow, { passive: true }); window.addEventListener('resize', follow); follow();
 }
 else init();
 
 function chapsOn(i) { chaps.forEach((c, j) => c.classList.toggle('is-on', j === i)); dots.forEach((d, j) => d.classList.toggle('is-on', j === i)); }
-function threadColour() { const b = document.querySelector('.sw[aria-pressed="true"]'); const c = b && b.style.getPropertyValue('--c').trim(); return c || '#0b6b47'; }
+function threadColour() { const b = document.querySelector('.sw[aria-pressed="true"]'); const c = b && b.style.getPropertyValue('--c').trim(); return c && c !== '#17171a' ? c : '#0b6b47'; }
 
 function init() {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -81,9 +81,7 @@ function init() {
   // scroll 2: rib
   const N = coarse ? 12 : 15, RW = coarse ? 13 : 16;
   const rib = ribPatch({ wales: RW, courses: N, accentRow: Math.floor(N / 2), accent: threadColour() });
-  const ribHolder = new THREE.Group(); scene.add(ribHolder);
-  // scroll 2 is now a fine knit with the Written signature knitted into it (the old rib swatch is kept only for its helpers)
-  const knitLogo = logoKnit({ cols: 150 }), knitScale = new THREE.Group(); knitScale.add(knitLogo.group); knitScale.scale.setScalar(6.6 / knitLogo.cols); ribHolder.add(knitScale);
+  const ribHolder = new THREE.Group(); ribHolder.add(rib); scene.add(ribHolder);
 
   const ribRows = rib.userData.rows, accentMesh = ribRows[rib.userData.accentRow];
   // a bright bead runs along the one coloured yarn, so the eye can follow a single thread through the knit
@@ -95,7 +93,42 @@ function init() {
     out.set(0, 0, 0); for (let j = 0; j < radial; j++) { tmp.fromBufferAttribute(pos, i * w + j); out.add(tmp); } return out.multiplyScalar(1 / radial);
   }
   function draw(mesh, f) { const n = mesh.geometry.index.count; mesh.geometry.setDrawRange(0, Math.floor(n * clamp(f) / 6) * 6); mesh.visible = f > 0.001; }
-  function setThread() { const c = threadColour(); knitLogo.setColour(c); bead.material.color.set(c).lerp(new THREE.Color('#ffffff'), 0.35); beadLight.color.set(c); glassIn.uniforms.tint.value.set(c); }
+  // scroll 3: the embroidered Written logo lying on the knit (the same baked stitch maps the hero uses), and a light that travels along its letters
+  const PW = 5.6, PH = PW * 1273 / 2560, emb = new THREE.Group(); emb.visible = false; rib.add(emb);
+  const logoCv = document.createElement('canvas'); logoCv.width = 1280; logoCv.height = 636;
+  const logoTex = new THREE.CanvasTexture(logoCv); logoTex.colorSpace = THREE.SRGBColorSpace; logoTex.anisotropy = 8;
+  const shadeCv = document.createElement('canvas'); shadeCv.width = 640; shadeCv.height = 318; const shadeTex = new THREE.CanvasTexture(shadeCv);
+  const embN = new THREE.TextureLoader().load('/hero-demo-11/emb-n.webp'); embN.anisotropy = 8;
+  const embMat = new THREE.MeshStandardMaterial({ map: logoTex, normalMap: embN, normalScale: new THREE.Vector2(1.3, 1.3), transparent: true, roughness: 0.5, metalness: 0, depthWrite: false });
+  const embShade = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshBasicMaterial({ map: shadeTex, transparent: true, opacity: 0.5, depthWrite: false })); embShade.position.set(0.035, -0.05, 0.3); embShade.renderOrder = 2;
+  const embMesh = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), embMat); embMesh.position.z = 0.36; embMesh.renderOrder = 3; emb.add(embShade, embMesh);
+  let embM = null, embD = null; const load = (src, cb) => { const im = new Image(); im.onload = () => cb(im); im.src = src; };
+  load('/hero-demo-11/emb-m.webp', im => { embM = im; paintLogo(threadColour()); }); load('/hero-demo-11/emb-d.webp', im => { embD = im; paintLogo(threadColour()); });
+  function paintLogo(c) {                      // script in near-black thread, diamond in the chosen colour
+    if (!embM) return; const W = logoCv.width, H = logoCv.height, x = logoCv.getContext('2d', { willReadFrequently: true });
+    x.clearRect(0, 0, W, H); x.drawImage(embM, 0, 0, W, H); const mk = x.getImageData(0, 0, W, H); let br = null;
+    if (embD) { x.clearRect(0, 0, W, H); x.drawImage(embD, 0, 0, W, H); br = x.getImageData(0, 0, W, H).data; }
+    const out = x.createImageData(W, H), d = mk.data, col = new THREE.Color(c), ink = [30, 31, 36], ac = [col.r * 255, col.g * 255, col.b * 255];
+    for (let i = 0; i < d.length; i += 4) { const sR = d[i] / 255, sG = d[i + 1] / 255, a = Math.max(sR, sG), b = br && br[i + 3] > 8 ? br[i + 2] / 255 : 0.6, q = sG > sR ? ac : ink, k = sG > sR ? 0.95 + 0.9 * b : 0.62 + 0.75 * b;
+      out.data[i] = Math.min(255, q[0] * k); out.data[i + 1] = Math.min(255, q[1] * k); out.data[i + 2] = Math.min(255, q[2] * k); out.data[i + 3] = 255 * Math.min(1, Math.max(0, (a - 0.3) / 0.4)); }
+    x.putImageData(out, 0, 0); logoTex.needsUpdate = true;
+    const sx = shadeCv.getContext('2d'); sx.clearRect(0, 0, 640, 318); sx.filter = 'blur(5px) brightness(0)'; sx.drawImage(logoCv, 0, 0, 640, 318); sx.filter = 'none'; shadeTex.needsUpdate = true;
+  }
+  // the light's path: the pen strokes of the signature, then round the diamond, mapped onto the embroidery
+  const P2L = p => [((p[0] * 2.3615 + 150.2) / 2560 - 0.5) * PW, (0.5 - (p[1] * 2.3615 + 154.5) / 1273) * PH];
+  const DIA_PATH = [[2400, 497], [2545, 642], [2400, 788], [2255, 642], [2400, 497]].map(q => [(q[0] / 2560 - 0.5) * PW, (0.5 - q[1] / 1273) * PH]);
+  const path = []; { let len = 0; const add = pts => { pts.forEach((q, i) => { if (i) len += Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]); path.push({ x: q[0], y: q[1], s: len, pen: i > 0 }); }); len += 0.25; };
+    STROKES.forEach(st => add(st.map(P2L))); add(DIA_PATH); path.total = len; }
+  const laser = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), new THREE.MeshBasicMaterial({ color: '#ffffff', depthTest: false })); laser.renderOrder = 8;
+  const laserGlow = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshBasicMaterial({ color: '#0b6b47', transparent: true, opacity: 0.45, depthWrite: false, depthTest: false })); laserGlow.renderOrder = 7; laser.add(laserGlow);
+  const laserLight = new THREE.PointLight(0xffffff, 0, 2.6, 1.4); laser.add(laserLight); emb.add(laser);
+  let li = 0; const lTarget = new THREE.Vector3();
+  function laserAt(dist) {                    // where the light is after travelling this far along the letters
+    if (dist < path[li].s) li = 0; while (li < path.length - 2 && path[li + 1].s <= dist) li++;
+    const a = path[li], b = path[li + 1], f = b.pen ? clamp((dist - a.s) / Math.max(1e-4, b.s - a.s)) : 1; lTarget.set(lerp(a.x, b.x, f), lerp(a.y, b.y, f), 0.52);
+  }
+  let mode = -1;
+  function setThread() { const c = threadColour(); rib.userData.setColours('#f3f2ee', mode === 2 ? '#f3f2ee' : c); paintLogo(c); laserGlow.material.color.set(c); laserLight.color.set(c); bead.material.color.set(c).lerp(new THREE.Color('#ffffff'), 0.35); beadLight.color.set(c); glassIn.uniforms.tint.value.set(c); }
   setThread();
   document.querySelectorAll('.sw').forEach(b => b.addEventListener('click', () => setTimeout(setThread, 0)));
 
@@ -104,7 +137,7 @@ function init() {
   function measure() {
     const r = root.getBoundingClientRect(), vh = window.innerHeight;
     inView = r.top < vh * 0.98 && r.bottom > vh * 0.02;
-    const want = r.top > vh * 0.55 ? -1 : (-r.top / vh < 0.5 ? 0 : 1);
+    const p = -r.top / vh, want = r.top > vh * 0.55 ? -1 : (p < 0.5 ? 0 : p < 1.5 ? 1 : 2);
     if (want !== step) { prev = step; step = want; t0 = performance.now(); chapsOn(step); root.dataset.step = step; }
     if (inView && !raf) raf = requestAnimationFrame(frame);
   }
@@ -140,7 +173,7 @@ function init() {
     spot.on += ((step >= 0 ? 1 : 0) - spot.on) * k;
     const rr = Math.max(14, p.width * 0.075);
     ring.setAttribute('cx', spot.x.toFixed(1)); ring.setAttribute('cy', spot.y.toFixed(1)); ring.setAttribute('r', Math.max(0, rr * (0.6 + 0.4 * spot.on)).toFixed(1));
-    const inL = step === 1, cx = l.left - s.left + (inL ? loupe.offsetLeft : l.width / 2), cy = l.top - s.top + (inL ? loupe.offsetTop : l.height / 2), dx = cx - spot.x, dy = cy - spot.y, L = Math.hypot(dx, dy) || 1;
+    const inL = step >= 1, cx = l.left - s.left + (inL ? loupe.offsetLeft : l.width / 2), cy = l.top - s.top + (inL ? loupe.offsetTop : l.height / 2), dx = cx - spot.x, dy = cy - spot.y, L = Math.hypot(dx, dy) || 1;
     const ax = spot.x + dx / L * rr, ay = spot.y + dy / L * rr, er = inL ? loupe.offsetWidth / 2 + 14 : l.width * 0.4, bx = cx - dx / L * er, by = cy - dy / L * er;
     const sag = Math.min(60, L * 0.12);
     link.setAttribute('d', `M${ax.toFixed(1)} ${ay.toFixed(1)} Q${((ax + bx) / 2).toFixed(1)} ${((ay + by) / 2 + sag).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`);
@@ -160,7 +193,7 @@ function init() {
     if (reduce) lensK = step < 0 ? 0 : 1;
     cv.style.opacity = clamp(lensK).toFixed(3);
     // step 2 lives inside the magnifier: the canvas is cut to its circle and the dark glass sits behind it
-    const inLoupe = showT === 1, lk = inLoupe ? Math.max(0.001, clamp(lensK)) : 0.001;
+    const inLoupe = showT >= 1, lk = inLoupe ? Math.max(0.001, clamp(lensK)) : 0.001;
     loupe.style.transform = loupeHi.style.transform = `translate(-50%,-50%) scale(${lk.toFixed(4)})`;
     loupe.style.opacity = loupeHi.style.opacity = inLoupe ? clamp(lensK * 1.6).toFixed(3) : '0';
     if (inLoupe) {
@@ -170,7 +203,9 @@ function init() {
     lens.style.setProperty('--blob', (showT === 0 && step === 0 ? clamp(lensK) : 0).toFixed(3));
     linkUp(dt, lensK);
 
-    terryHolder.visible = showT === 0; ribHolder.visible = showT === 1;
+    terryHolder.visible = showT === 0; ribHolder.visible = showT >= 1;
+    if (showT !== mode) { mode = showT; setThread(); }
+    emb.visible = showT === 2;
     const a = showT === step ? (sw ? s - 0.26 : s) : 99;         // seconds this fabric has been playing
 
     if (terryHolder.visible) {
@@ -202,19 +237,29 @@ function init() {
     }
     if (!ribHolder.visible) setFov(30);
     if (ribHolder.visible) {
-      // 1 the rib knits itself, row after row; 2 it is pulled open; 3 it snaps back; 4 it turns to show its depth
-      // 1 the fabric knits itself stitch by stitch, bottom row first, and the signature appears in it; 2 it is pulled open; 3 it snaps back; 4 it turns a little
-      const K0 = 0.2, KD = 5.2, knit = clamp((a - K0) / KD), T1 = K0 + KD + 0.5;
-      const o1 = ease((a - T1) / 1.0), rel = spring((a - T1 - 1.5) / 1.0);
-      let open = o1 * (1 - 0.72 * rel);
-      open = clamp(Math.max(open, pull));
-      const turn = ease((a - T1 - 2.4) / 1.8) * (1 - pull);
+      // scroll 2 shows one thing: the knit is pulled open and pulls itself back. Scroll 3 holds it flat under the embroidered logo.
+      const n = ribRows.length; ribRows.forEach(m => draw(m, 1));
+      const o1 = ease((a - 0.7) / 1.1), rel = spring((a - 2.3) / 1.0), again = a > 4.6 ? 0.5 - 0.5 * Math.cos((a - 4.6) * 1.1) : 0;
+      let open = showT === 1 ? o1 * (1 - 0.72 * rel) + 0.42 * again * (o1 * rel > 0.99 ? 1 : 0) : 0;
+      if (reduce) open = 0;
+      open = clamp(Math.max(open, showT === 1 ? pull : 0));
+      rib.userData.setOpen(open);
+      const turn = 0;
       // inside the magnifier the camera opens up so that the circle covers exactly what the whole view used to: same framing, same perspective
       const f = loupe.offsetWidth / stage.clientHeight, wpp = 3.215 / loupe.offsetWidth;
       setFov(2 * Math.atan(Math.tan(Math.PI / 12) / f) * 180 / Math.PI);
-      ribHolder.scale.setScalar(0.5);
-      knitLogo.pose(reduce ? 1 : knit, open, turn, t);
+      ribHolder.scale.setScalar(0.5 - 0.1 * open);
+      ribHolder.rotation.set(lerp(0.04, 0.36, turn), lerp(-0.1, -0.82, turn) + Math.sin(t * 0.4) * 0.025, 0);
       ribHolder.position.set((loupe.offsetLeft - lens.clientWidth / 2) * wpp, -(loupe.offsetTop - lens.clientHeight / 2) * wpp, 0);
+      // scroll 2: the light runs along the coloured yarn. Scroll 3: it traces the letters of the signature, over and over.
+      bead.visible = showT === 1 && !reduce; if (bead.visible) { ringCentre(accentMesh, clamp(0.5 + 0.5 * Math.sin(a * 0.55 - 1.2), 0.01, 0.99), bead.position); bead.position.z += 0.12; }
+      beadLight.intensity = bead.visible ? 2.2 : 0;
+      laser.visible = showT === 2 && !reduce && a > 0.5;
+      if (showT === 2) { const LOOP = 7.5, u = ((a - 0.5) % LOOP) / (LOOP - 1.1); laserAt(clamp(u) * path.total);
+        if (a < 0.6 || u < 0.02) laser.position.copy(lTarget); else laser.position.lerp(lTarget, 1 - Math.exp(-dt * 20));
+        const on = clamp(u * 30) * clamp((1.02 - u) * 30); laser.scale.setScalar((0.85 + 0.15 * Math.sin(t * 9)) * Math.max(0.001, on)); laserLight.intensity = laser.visible ? 3.2 * on : 0; }
+      else laserLight.intensity = 0;
+      bead.scale.setScalar(0.85 + 0.15 * Math.sin(t * 6));
     }
     renderer.render(scene, camera);
     if (inView) raf = requestAnimationFrame(frame);

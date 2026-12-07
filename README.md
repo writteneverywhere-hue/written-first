@@ -54,7 +54,7 @@ The thread wears the colour of what it stitches: black while it writes the word 
 
 `hero-demo-10/` is `hero-demo-9/` with the coloured yarn row back: the light travels along the coloured row as in `hero-demo-8/`, then drops down onto the knit, writes Written in black, and returns to the row.
 
-`hero-demo-11/` is `hero-demo-8/` with a different weaving step: a fine knit of small V stitches (`logo-knit.js`, one instanced quad per stitch) knits itself in, and the stitches inside the Written logo are knitted in black (the diamond in the chosen colour), so the signature takes shape stitch by stitch. The logo grid in that file is sampled from `assets/logo-diamond.svg`.
+`hero-demo-11/` is `hero-demo-8/` with three scroll steps: softness (unchanged); stretch (the rib is already knitted and is only pulled open and released, the light running along the coloured yarn); and signature (the ring on the sock moves to the logo, the magnifier shows the embroidered Written logo on the knit, built from the hero's baked stitch maps, and a light travels along its letters following the strokes in `pen.js`).
 
 `dev/` holds a debug page and is excluded from deploys (`.vercelignore`).
 
