@@ -58,8 +58,6 @@ The thread wears the colour of what it stitches: black while it writes the word 
 
 `hero-demo-12/` is `hero-demo-11/` with the logo written by the laser: the magnifier first shows the same knit with the logo removed (`knit-blank.webp`), and the logo layer (`knit-ink.webp`) is uncovered only where the laser has passed, then held, faded and written again.
 
-`hero-demo-13/` and `hero-demo-14/` are `hero-demo-11/` with a different light on the logo: in 13, pulses of light race through the thread one after another and the letters light up as they pass; in 14, a laser scan line sweeps across the magnifier and the thread lights up as it is crossed.
-
 `dev/` holds a debug page and is excluded from deploys (`.vercelignore`).
 
 ## QA
