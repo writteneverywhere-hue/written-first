@@ -99,11 +99,17 @@ function init() {
     { r: 0.058, mat: new THREE.MeshBasicMaterial({ color: '#0b6b47', transparent: true, opacity: 0.4, depthWrite: false }) },         // glow
     { r: 0.105, mat: new THREE.MeshBasicMaterial({ color: '#0b6b47', transparent: true, opacity: 0.14, depthWrite: false }) }           // haze
   ];
+  // the script is burnt in black, like the real logo; only the diamond takes the thread colour
+  const inkL = [
+    { r: 0.034, mat: new THREE.MeshBasicMaterial({ color: '#141416' }) },
+    { r: 0.06, mat: new THREE.MeshBasicMaterial({ color: '#141416', transparent: true, opacity: 0.2, depthWrite: false }) },
+    { r: 0.1, mat: new THREE.MeshBasicMaterial({ color: '#141416', transparent: true, opacity: 0.06, depthWrite: false }) }
+  ];
   const capGeo = new THREE.SphereGeometry(0.03, 10, 8);
   const strokes = STROKES.concat([DIAMOND]).map((pp, k) => { const isDia = k === STROKES.length, pts = pp.map(toV), st = { t0: pp[0][2], t1: pp[pp.length - 1][2], seg: Math.max(12, pts.length * (isDia ? 10 : 7)), isDia, meshes: [] };
     st.curve = isDia ? new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0) : new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-    laser.forEach((L, li) => { const m = new THREE.Mesh(new THREE.TubeGeometry(st.curve, st.seg, L.r, RAD), L.mat); m.renderOrder = 4 - li; m.geometry.setDrawRange(0, 0); script.add(m); st.meshes.push(m); });
-    st.capA = new THREE.Mesh(capGeo, laser[0].mat); st.capA.position.copy(pts[0]); st.capA.visible = false; script.add(st.capA); return st; });
+    (isDia ? laser : inkL).forEach((L, li) => { const m = new THREE.Mesh(new THREE.TubeGeometry(st.curve, st.seg, L.r, RAD), L.mat); m.renderOrder = 4 - li; m.geometry.setDrawRange(0, 0); script.add(m); st.meshes.push(m); });
+    st.capA = new THREE.Mesh(capGeo, (isDia ? laser : inkL)[0].mat); st.capA.position.copy(pts[0]); st.capA.visible = false; script.add(st.capA); return st; });
   { let prev = 0; strokes.forEach(st => { if (!(st.t1 > st.t0)) st.t0 = Math.max(prev, st.t1 - 0.004); prev = st.t1; }); }   // a stroke with no time of its own gets a short slot
   const tip = new THREE.Vector3();
   function write(tau) {                     // tau 0..1 over script + diamond; returns true while the light is drawing
@@ -119,7 +125,7 @@ function init() {
     out.set(0, 0, 0); for (let j = 0; j < radial; j++) { tmp.fromBufferAttribute(pos, i * w + j); out.add(tmp); } return out.multiplyScalar(1 / radial);
   }
   function draw(mesh, f) { const n = mesh.geometry.index.count; mesh.geometry.setDrawRange(0, Math.floor(n * clamp(f) / 6) * 6); mesh.visible = f > 0.001; }
-  function setThread() { const c = threadColour(); rib.userData.setColours('#f3f2ee', '#f3f2ee'); { const h = {}; new THREE.Color(c).getHSL(h); laser[0].mat.color.setHSL(h.h, 1, 0.4); laser[1].mat.color.setHSL(h.h, 1, 0.55); laser[2].mat.color.setHSL(h.h, 1, 0.6); } bead.material.color.set(c).lerp(new THREE.Color('#ffffff'), 0.35); beadLight.color.set(c); glassIn.uniforms.tint.value.set(c); }
+  function setThread() { const c = threadColour(); rib.userData.setColours('#f3f2ee', '#f3f2ee'); { const h = {}; new THREE.Color(c).getHSL(h); laser[0].mat.color.setHSL(h.h, 1, 0.4); laser[1].mat.color.setHSL(h.h, 1, 0.55); laser[2].mat.color.setHSL(h.h, 1, 0.6); } { const hb = {}; bead.material.color.set(c).getHSL(hb); bead.material.color.setHSL(hb.h, 1, 0.5); bead.material.depthTest = false; bead.renderOrder = 7; }   /* the point of light at the tip: vivid, never grey */ beadLight.color.set(c); glassIn.uniforms.tint.value.set(c); }
   setThread();
   document.querySelectorAll('.sw').forEach(b => b.addEventListener('click', () => setTimeout(setThread, 0)));
 
