@@ -22,6 +22,7 @@ button{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script type="importmap">{ "imports": { "three": "/assets/vendor/three/build/three.module.js", "three/addons/": "/assets/vendor/three/addons/" } }</script>
+<link rel="preload" as="image" href="/hero-demo-11/knit-logo.webp">
 </head>
 <body>
 <style>
@@ -127,7 +128,13 @@ h1 em{font-style:italic;color:var(--emerald)}
 .knitlogo img{display:block;width:100%;height:100%;-webkit-mask-image:radial-gradient(closest-side,#000 94.5%,transparent 99.5%);mask-image:radial-gradient(closest-side,#000 94.5%,transparent 99.5%)}
 .knitlogo{background:#eceaf2}
 .knitlogo::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 10px 22px -12px rgba(255,255,255,.5),inset 0 -18px 30px -16px rgba(30,25,50,.35)}
-.laser{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#fff;opacity:0;--lc:#0b6b47;box-shadow:0 0 0 2px color-mix(in srgb,var(--lc) 55%,#fff),0 0 14px 6px var(--lc),0 0 44px 20px color-mix(in srgb,var(--lc) 55%,transparent);will-change:transform}
+.knitlogo{--lc:#0b6b47}
+/* the diamond in the picture is dark; this lays the thread colour over it so it matches the sock */
+.knitlogo .dia{position:absolute;inset:0;background:var(--lc);-webkit-clip-path:polygon(91.44% 37.11%, 99.11% 46.33%, 91.44% 55.56%, 83.78% 46.33%);clip-path:polygon(91.44% 37.11%, 99.11% 46.33%, 91.44% 55.56%, 83.78% 46.33%);mix-blend-mode:screen;opacity:.9;filter:saturate(1.15)}
+/* the light: a small hot point with a soft coloured glow that brightens the thread it passes over. Sized in em; the script sets font-size from the circle. */
+.laser{position:absolute;left:-.5em;top:-.5em;width:1em;height:1em;font-size:12px;border-radius:50%;background:radial-gradient(circle,#fff 0 38%,color-mix(in srgb,var(--lc) 50%,#fff) 70%,transparent 100%);opacity:0;will-change:transform}
+.laser::before{content:"";position:absolute;inset:-2.6em;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--lc) 85%,#fff) 0,color-mix(in srgb,var(--lc) 70%,transparent) 35%,transparent 100%);mix-blend-mode:screen}
+.laser::after{content:"";position:absolute;inset:-1.1em;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--lc) 60%,transparent),transparent);}
 .story.is-logo .chap[data-i="1"] .chap__hint{opacity:0}
 .chap__hint{transition:opacity .4s}
 #lensGL{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1}
@@ -173,7 +180,7 @@ h1 em{font-style:italic;color:var(--emerald)}
       </article>
     </div>
     <div class="story__sock"><img id="storySock" src="/hero-demo-11/sock-final.webp" alt="The finished white Written sock" width="1120" height="1400"></div>
-    <div class="lens" id="lens"><i class="loupe" id="loupe"></i><i class="loupe-hi" id="loupeHi"><span class="knitlogo" id="knitLogo"><img src="/hero-demo-11/knit-logo.webp" alt="" width="900" height="900"><b class="laser" id="laser"></b></span></i></div>
+    <div class="lens" id="lens"><i class="loupe" id="loupe"></i><i class="loupe-hi" id="loupeHi"><span class="knitlogo" id="knitLogo"><img src="/hero-demo-11/knit-logo.webp" alt="" width="900" height="900"><i class="dia"></i><b class="laser" id="laser"></b></span></i></div>
     <canvas id="lensGL" role="img" aria-label="The sock's yarn, magnified"></canvas>
     <svg id="storyLink" aria-hidden="true"><path/><circle/></svg>
     <ol class="story__rail" aria-hidden="true"><i></i><i></i></ol>
