@@ -54,7 +54,7 @@ The thread wears the colour of what it stitches: black while it writes the word 
 
 `hero-demo-10/` is `hero-demo-9/` with the coloured yarn row back: the light travels along the coloured row as in `hero-demo-8/`, then drops down onto the knit, writes Written in black, and returns to the row.
 
-`hero-demo-11/` is `hero-demo-8/` with three scroll steps: softness (unchanged); stretch (the rib is already knitted and is only pulled open and released, the light running along the coloured yarn); and signature (the ring on the sock moves to the logo, the magnifier shows the embroidered Written logo on the knit, built from the hero's baked stitch maps, and a light travels along its letters following the strokes in `pen.js`).
+`hero-demo-11/` is `hero-demo-8/` with a different second scroll: the white rib (no coloured row, no knit-in) is pulled open and released; then the ring on the sock travels to the logo and the magnifier cross-fades to a close-up picture of the Written logo woven into the knit (`knit-logo.webp`, cropped from the owner's reference image), with a light travelling along its letters (the `ROUTE` polyline in `story.js`, traced from that picture).
 
 `dev/` holds a debug page and is excluded from deploys (`.vercelignore`).
 

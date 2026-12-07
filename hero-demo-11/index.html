@@ -96,7 +96,7 @@ h1 em{font-style:italic;color:var(--emerald)}
 </section>
 <style>
 /* Section 2. Layout idea: the finished sock on the left of centre, a magnifier on the right showing the yarn; one chapter per scroll. */
-.story{position:relative;height:300svh}
+.story{position:relative;height:200svh}
 .story__snap{position:absolute;left:0;width:1px;height:100svh;scroll-snap-align:start;scroll-snap-stop:always;pointer-events:none}
 .story__stage{position:sticky;top:0;height:100svh;overflow:hidden;display:grid;grid-template-columns:minmax(0,.95fr) auto minmax(0,1.05fr);align-items:center;gap:clamp(1rem,3vw,3.5rem);padding:clamp(1.25rem,3vw,2.5rem) clamp(1.25rem,6vw,6rem)}
 .story__copy{position:relative;justify-self:end;width:min(100%,31rem);min-height:24rem}
@@ -123,6 +123,13 @@ h1 em{font-style:italic;color:var(--emerald)}
 #storyLink path{stroke:rgba(120,110,160,.75)!important}
 .loupe-hi{z-index:3;box-shadow:inset 0 14px 30px -14px rgba(255,255,255,.55),inset 0 -26px 40px -16px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.08)}
 .lens::after{opacity:var(--blob,0)}
+.knitlogo{position:absolute;inset:0;border-radius:50%;overflow:hidden;opacity:0}
+.knitlogo img{display:block;width:100%;height:100%;-webkit-mask-image:radial-gradient(closest-side,#000 94.5%,transparent 99.5%);mask-image:radial-gradient(closest-side,#000 94.5%,transparent 99.5%)}
+.knitlogo{background:#eceaf2}
+.knitlogo::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 10px 22px -12px rgba(255,255,255,.5),inset 0 -18px 30px -16px rgba(30,25,50,.35)}
+.laser{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#fff;opacity:0;--lc:#0b6b47;box-shadow:0 0 0 2px color-mix(in srgb,var(--lc) 55%,#fff),0 0 14px 6px var(--lc),0 0 44px 20px color-mix(in srgb,var(--lc) 55%,transparent);will-change:transform}
+.story.is-logo .chap[data-i="1"] .chap__hint{opacity:0}
+.chap__hint{transition:opacity .4s}
 #lensGL{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1}
 .story__copy{z-index:2}
 #storyLink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
@@ -149,32 +156,27 @@ h1 em{font-style:italic;color:var(--emerald)}
 }
 </style>
 <section class="story" id="story" aria-label="Inside the sock">
-  <i class="story__snap" style="top:0"></i><i class="story__snap" style="top:100svh"></i><i class="story__snap" style="top:200svh"></i>
+  <i class="story__snap" style="top:0"></i><i class="story__snap" style="top:100svh"></i>
   <div class="story__stage" id="storyStage">
     <div class="story__copy" aria-live="polite">
       <article class="chap" data-i="0">
-        <p class="chap__n">01 / 03 &middot; Softness</p>
+        <p class="chap__n">01 / 02 &middot; Softness</p>
         <h2 class="chap__h">Cushioned<br><em>where you land.</em></h2>
         <p class="chap__p">Inside the heel and sole, terry loops stand up like a soft pile. They squash with every step and spring back.</p>
         <p class="chap__hint">Press and hold to drop the glass</p>
       </article>
       <article class="chap" data-i="1">
-        <p class="chap__n">02 / 03 &middot; Stretch</p>
+        <p class="chap__n">02 / 02 &middot; Stretch</p>
         <h2 class="chap__h">Ribs that<br><em>hold and give.</em></h2>
-        <p class="chap__p">Columns of knit and purl loops, each one locked into the next. The leg stretches open, then pulls itself back.</p>
+        <p class="chap__p">Columns of knit loops, each one locked into the next: the leg stretches open, then pulls itself back. Then look closer at the name woven into it.</p>
         <p class="chap__hint">Drag sideways to stretch</p>
-      </article>
-      <article class="chap" data-i="2">
-        <p class="chap__n">03 / 03 &middot; Signature</p>
-        <h2 class="chap__h">Signed<br><em>in thread.</em></h2>
-        <p class="chap__p">The Written signature is embroidered into the leg, stitch over stitch. Follow the light across every letter.</p>
       </article>
     </div>
     <div class="story__sock"><img id="storySock" src="/hero-demo-11/sock-final.webp" alt="The finished white Written sock" width="1120" height="1400"></div>
-    <div class="lens" id="lens"><i class="loupe" id="loupe"></i><i class="loupe-hi" id="loupeHi"></i></div>
+    <div class="lens" id="lens"><i class="loupe" id="loupe"></i><i class="loupe-hi" id="loupeHi"><span class="knitlogo" id="knitLogo"><img src="/hero-demo-11/knit-logo.webp" alt="" width="900" height="900"><b class="laser" id="laser"></b></span></i></div>
     <canvas id="lensGL" role="img" aria-label="The sock's yarn, magnified"></canvas>
     <svg id="storyLink" aria-hidden="true"><path/><circle/></svg>
-    <ol class="story__rail" aria-hidden="true"><i></i><i></i><i></i></ol>
+    <ol class="story__rail" aria-hidden="true"><i></i><i></i></ol>
   </div>
 </section>
 <script type="module" src="/hero-demo-11/story.js"></script>
