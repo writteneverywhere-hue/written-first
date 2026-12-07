@@ -50,6 +50,8 @@ The thread wears the colour of what it stitches: black while it writes the word 
 
 `hero-demo-8/` is a frozen copy of `hero-demo-7/` as it was when the weaving step was shown inside the round magnifier (commit 72441b4), kept so the two presentations can be compared side by side.
 
+`hero-demo-9/` continues from `hero-demo-8/`: after the white rib has knitted, stretched and sprung back, the ring on the sock travels to the Written logo (and enlarges it slightly, like a small magnifier), and inside the big magnifier the light writes the Written script on the knit in black thread, then stitches the diamond. The pen path is in `pen.js` (from `tools/emb/pen.min.json`).
+
 `dev/` holds a debug page and is excluded from deploys (`.vercelignore`).
 
 ## QA
