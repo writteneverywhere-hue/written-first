@@ -162,7 +162,7 @@ function init() {
     loupe.style.opacity = loupeHi.style.opacity = inLoupe ? clamp(lensK * 1.6).toFixed(3) : '0';
     if (inLoupe) {
       const sr = stage.getBoundingClientRect(), l = lens.getBoundingClientRect();
-      cv.style.clipPath = `circle(${Math.max(0, (loupe.offsetWidth / 2 + 12) * lk - 0.5).toFixed(1)}px at ${(l.left - sr.left + loupe.offsetLeft).toFixed(1)}px ${(l.top - sr.top + loupe.offsetTop).toFixed(1)}px)`;
+      cv.style.clipPath = `circle(${Math.max(0, loupe.offsetWidth / 2 * lk - 0.5).toFixed(1)}px at ${(l.left - sr.left + loupe.offsetLeft).toFixed(1)}px ${(l.top - sr.top + loupe.offsetTop).toFixed(1)}px)`;
     } else cv.style.clipPath = 'none';
     lens.style.setProperty('--blob', (showT === 0 && step === 0 ? clamp(lensK) : 0).toFixed(3));
     linkUp(dt, lensK);
