@@ -54,7 +54,9 @@ The thread wears the colour of what it stitches: black while it writes the word 
 
 `hero-demo-10/` is `hero-demo-9/` with the coloured yarn row back: the light travels along the coloured row as in `hero-demo-8/`, then drops down onto the knit, writes Written in black, and returns to the row.
 
-`hero-demo-11/` is `hero-demo-8/` with a different second scroll: the white rib (no coloured row, no knit-in) is pulled open and released; then the ring on the sock travels to the logo and the magnifier cross-fades to a close-up picture of the Written logo woven into the knit (`knit-logo.webp`, cropped from the owner's reference image), with a light travelling along its letters (the `ROUTE` polyline in `story.js`, traced from that picture).
+`hero-demo-11/` is `hero-demo-8/` with a different second scroll: the white rib (no coloured row, no knit-in) is pulled open and released; then the ring on the sock travels to the logo and the magnifier cross-fades to a close-up picture of the Written logo woven into the knit (`knit-logo.webp`, cropped from the owner's reference image), with a light travelling along its letters (the `ROUTE` polyline in `story.js`, traced from that picture). The light is drawn as a laser (beam, hot point, sparks, afterglow) on a 2D canvas.
+
+`hero-demo-12/` is `hero-demo-11/` with the logo written by the laser: the magnifier first shows the same knit with the logo removed (`knit-blank.webp`), and the logo layer (`knit-ink.webp`) is uncovered only where the laser has passed, then held, faded and written again.
 
 `dev/` holds a debug page and is excluded from deploys (`.vercelignore`).
 
