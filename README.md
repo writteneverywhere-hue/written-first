@@ -56,7 +56,7 @@ The thread wears the colour of what it stitches: black while it writes the word 
 
 `hero-demo-11/` is `hero-demo-8/` with a different second scroll: the white rib (no coloured row, no knit-in) is pulled open and released; then the ring on the sock travels to the logo and the magnifier cross-fades to a close-up picture of the Written logo woven into the knit (`knit-logo.webp`, cropped from the owner's reference image), with a light travelling along its letters (the `ROUTE` polyline in `story.js`, traced from that picture). The light is drawn as a laser (beam, hot point, sparks, afterglow) on a 2D canvas.
 
-`hero-demo-12/` is `hero-demo-11/` with the logo written by the laser: the magnifier first shows the same knit with the logo removed (`knit-blank.webp`), and the logo layer (`knit-ink.webp`) is uncovered only where the laser has passed, then held, faded and written again.
+`hero-demo-12/` is `hero-demo-11/` with the logo written by the laser: the magnifier first shows the same knit with the logo removed (`knit-blank.webp`), and the logo layer (`knit-ink.webp`) is uncovered only where the laser has passed, then held, faded and written again. The light is platinum silver (the colour chosen on `hero-demo-13/`) and leaves a soft glow of that colour behind the black logo.
 
 `hero-demo-13/` shows only the logo-writing section from `hero-demo-12/` as a small standalone page (no three.js): sock, magnifier, the light writing the logo. The light and a soft glow left behind the black logo cycle through the glow colours (ice blue, platinum silver, midnight purple, champagne gold, then four reds: laser red, scarlet, crimson, ruby, and black), one per pass; the swatches choose one directly.
 

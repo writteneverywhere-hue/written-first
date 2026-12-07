@@ -109,6 +109,9 @@ function init() {
   // the knit starts blank; the logo is uncovered only where the laser has been. inkFx shows the logo layer through a mask the laser paints.
   const inkFx = document.getElementById('inkFx'), ic = inkFx.getContext('2d'), maskCv = document.createElement('canvas'), mc = maskCv.getContext('2d'), inkImg = new Image(), diaEl = knitLogo.querySelector('.dia');
   inkImg.src = '/hero-demo-12/knit-ink.webp'; const RW_ = 640; inkFx.width = inkFx.height = maskCv.width = maskCv.height = RW_;
+  // the light is platinum silver; it leaves a soft glow of the same colour behind the black logo
+  const LIGHT = [214, 218, 226], mixc = (a, b, k) => a.map((v, i) => Math.round(lerp(v, b[i], k))).join(','), L_GLOW = LIGHT.join(','), L_PALE = mixc(LIGHT, [255, 255, 255], 0.55), L_DEEP = mixc(LIGHT, [20, 20, 40], 0.25);
+  const haloFx = document.getElementById('haloFx'), hc = haloFx.getContext('2d'), tmpCv = document.createElement('canvas'), tc = tmpCv.getContext('2d'); haloFx.width = haloFx.height = tmpCv.width = tmpCv.height = 320;
   const sDia = (() => { let i = route.length - 1; while (i > 0 && route[i].pen) i--; return route[i].s / route.total; })();   // where on the route the diamond begins
   let passId = -2, lastP = null, full = false, revI = 0;
   function reveal(on, k, w, LOOP, u, lz) {
@@ -127,6 +130,9 @@ function init() {
     }
     ic.globalCompositeOperation = 'source-over'; ic.clearRect(0, 0, RW_, RW_); ic.drawImage(inkImg, 0, 0, RW_, RW_); ic.globalCompositeOperation = 'destination-in'; ic.drawImage(maskCv, 0, 0);
     inkFx.style.opacity = fade.toFixed(3); diaEl.style.opacity = (0.9 * dk * fade).toFixed(3);
+    tc.globalCompositeOperation = 'source-over'; tc.clearRect(0, 0, 320, 320); tc.drawImage(inkFx, 0, 0, 320, 320); tc.globalCompositeOperation = 'source-in'; tc.fillStyle = `rgb(${L_DEEP})`; tc.fillRect(0, 0, 320, 320);
+    hc.clearRect(0, 0, 320, 320); hc.filter = 'blur(10px)'; hc.globalAlpha = 0.95; for (let n = 0; n < 5; n++) hc.drawImage(tmpCv, 0, 0);   /* twice the first version: wider and stronger */ hc.filter = 'none'; hc.globalAlpha = 1;
+    haloFx.style.opacity = ((0.9 + 0.1 * Math.sin(performance.now() / 1000 * 2.2)) * fade).toFixed(3);
   }
   // the light: the same glowing bead that ran along the coloured yarn, now rushing along the letters and lighting the knit around it
   const fx = document.getElementById('laserFx'), fc = fx.getContext('2d'), trail = [], sparks = []; let fxClear = true;
@@ -135,17 +141,17 @@ function init() {
     if (fx.width !== W) { fx.width = fx.height = W; }
     if (on <= 0.001 || lz.x < 0) { if (!fxClear) { fc.clearRect(0, 0, W, W); fxClear = true; } return; }
     fxClear = false; fc.clearRect(0, 0, W, W);
-    const col = getComputedStyle(knitLogo).getPropertyValue('--lc').trim() || '#0b6b47', c = new THREE.Color(col), hs = {}; c.getHSL(hs);
-    const rgb = l => { const q = new THREE.Color().setHSL(hs.h, 1, l); return `${Math.round(q.r * 255)},${Math.round(q.g * 255)},${Math.round(q.b * 255)}`; }, hot = rgb(0.52), pale = rgb(0.8);
+    const hot = L_GLOW, pale = L_PALE, deep = L_DEEP;
     // crisp, like current running down a wire: a fine bright line with a short tail, and a small sharp point at its tip
     const u = W / 100, LEN = 0.12, d1 = curD, d0 = d1 - LEN, flick = 0.88 + 0.12 * Math.sin(t * 47) * Math.sin(t * 19); fc.lineCap = fc.lineJoin = 'round';
     for (let i = ri + 1; i > 0; i--) { const a = route[i - 1], b = route[i]; if (!b || a.s > d1) continue; if (b.s < d0 || !b.pen) break;      // back along this stroke only
       const f0 = clamp((d0 - a.s) / Math.max(1e-6, b.s - a.s)), f1 = clamp((d1 - a.s) / Math.max(1e-6, b.s - a.s)), x0 = lerp(a.x, b.x, f0) * W, y0 = lerp(a.y, b.y, f0) * W, x1 = lerp(a.x, b.x, f1) * W, y1 = lerp(a.y, b.y, f1) * W;
       const q = clamp((lerp(a.s, b.s, f1) - d0) / LEN), al = q * q * on * flick;
-      fc.strokeStyle = `rgba(${hot},${(0.85 * al).toFixed(3)})`; fc.lineWidth = u * (0.6 + 1.3 * q); fc.beginPath(); fc.moveTo(x0, y0); fc.lineTo(x1, y1); fc.stroke();
+      fc.strokeStyle = `rgba(${deep},${(0.5 * al).toFixed(3)})`; fc.lineWidth = u * (1.2 + 2.2 * q); fc.beginPath(); fc.moveTo(x0, y0); fc.lineTo(x1, y1); fc.stroke();
+      fc.strokeStyle = `rgba(${hot},${(0.95 * al).toFixed(3)})`; fc.lineWidth = u * (0.6 + 1.3 * q); fc.beginPath(); fc.moveTo(x0, y0); fc.lineTo(x1, y1); fc.stroke();
       fc.strokeStyle = `rgba(255,255,255,${(0.95 * al).toFixed(3)})`; fc.lineWidth = u * (0.2 + 0.45 * q); fc.beginPath(); fc.moveTo(x0, y0); fc.lineTo(x1, y1); fc.stroke(); }
-    const px = lz.x * W, py = lz.y * W; let r = u * 3.4 * flick, g = fc.createRadialGradient(px, py, 0, px, py, r);
-    g.addColorStop(0, `rgba(${pale},${(0.9 * on).toFixed(3)})`); g.addColorStop(0.3, `rgba(${hot},${(0.55 * on).toFixed(3)})`); g.addColorStop(1, `rgba(${hot},0)`); fc.fillStyle = g; fc.beginPath(); fc.arc(px, py, r, 0, 6.2832); fc.fill();
+    const px = lz.x * W, py = lz.y * W; let r = u * 5 * flick, g = fc.createRadialGradient(px, py, 0, px, py, r);
+    g.addColorStop(0, `rgba(${pale},${(0.95 * on).toFixed(3)})`); g.addColorStop(0.28, `rgba(${hot},${(0.7 * on).toFixed(3)})`); g.addColorStop(0.6, `rgba(${deep},${(0.22 * on).toFixed(3)})`); g.addColorStop(1, `rgba(${deep},0)`); fc.fillStyle = g; fc.beginPath(); fc.arc(px, py, r, 0, 6.2832); fc.fill();
     fc.fillStyle = `rgba(255,255,255,${on.toFixed(3)})`; fc.beginPath(); fc.arc(px, py, u * 0.85, 0, 6.2832); fc.fill();
   }
   let step = -1, prev = -1, t0 = 0, inView = false, raf = 0, hold = 0, holdT = 0, dragging = false, dragX = 0, pull = 0, pullT = 0;

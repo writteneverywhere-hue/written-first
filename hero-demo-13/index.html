@@ -126,8 +126,8 @@ function frame(now) {
   inkCv.style.opacity = fade.toFixed(3); dia.style.opacity = (0.9 * dk * fade).toFixed(3);
   // 2 the backlit halo: the written part of the logo, blurred and in the glow colour, sitting behind the black thread
   tc.globalCompositeOperation = 'source-over'; tc.clearRect(0, 0, 320, 320); tc.drawImage(inkCv, 0, 0, 320, 320); tc.globalCompositeOperation = 'source-in'; tc.fillStyle = `rgb(${deep})`; tc.fillRect(0, 0, 320, 320);
-  hc.clearRect(0, 0, 320, 320); hc.filter = 'blur(5px)'; hc.globalAlpha = 0.9; hc.drawImage(tmp, 0, 0); hc.drawImage(tmp, 0, 0); hc.filter = 'none'; hc.globalAlpha = 1;
-  haloCv.style.opacity = ((0.55 + 0.12 * Math.sin(t * 2.2)) * fade).toFixed(3);
+  hc.clearRect(0, 0, 320, 320); hc.filter = 'blur(10px)'; hc.globalAlpha = 0.95; for (let n = 0; n < 5; n++) hc.drawImage(tmp, 0, 0);   /* twice the first version: wider and stronger */ hc.filter = 'none'; hc.globalAlpha = 1;
+  haloCv.style.opacity = ((0.9 + 0.1 * Math.sin(t * 2.2)) * fade).toFixed(3);
   // 3 the light itself: a fine bright line with a short tail and a small sharp point, like current in a wire
   const D = knit.clientWidth, dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(D * dpr); if (fx.width !== W) fx.width = fx.height = W; fc.clearRect(0, 0, W, W);
   if (u <= 1 && !reduce) { while (ri < route.length - 2 && route[ri + 1].s <= d) ri++;
