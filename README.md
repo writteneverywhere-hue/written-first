@@ -58,7 +58,7 @@ The thread wears the colour of what it stitches: black while it writes the word 
 
 `hero-demo-12/` is `hero-demo-11/` with the logo written by the laser: the magnifier first shows the same knit with the logo removed (`knit-blank.webp`), and the logo layer (`knit-ink.webp`) is uncovered only where the laser has passed, then held, faded and written again. The light is platinum silver (the colour chosen on `hero-demo-13/`) and leaves a soft glow of that colour behind the black logo.
 
-Both circles on `hero-demo-12/` are drawn as glass: thick frameless glass discs with no border line; on the big magnifier the knit runs to the edge and is blurred and lightened under a domed bevel, a lip under the disc shows the thickness of the glass, and the logo picture is drawn at 86% so it stays clear of the bevel, and the ring on the sock is the same lens, small (`.miniglass`).
+Both circles on `hero-demo-12/` are thick discs of clear glass. Nothing inside a circle changes; the glass is a border around it, one see-through picture (`glass-ring.webp`, 1.3873x the circle it frames): a bevel that mirrors the knit, a clear rim and the shadow under the disc, the rim and shadow taken from the client's reference picture. The small ring on the sock (`.miniglass`) uses the same picture.
 
 `dev/` holds a debug page and is excluded from deploys (`.vercelignore`).
 
