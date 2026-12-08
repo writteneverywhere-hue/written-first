@@ -116,22 +116,26 @@ h1 em{font-style:italic;color:var(--emerald)}
 .lens:active{cursor:grabbing}
 .lens::after{content:"";position:absolute;left:8%;right:8%;bottom:-9%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(40,30,70,.2),rgba(40,30,70,0));pointer-events:none}
 .loupe,.loupe-hi{position:absolute;left:calc(50% - .9rem);top:50%;width:min(52svh,31vw,31rem);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) scale(.001);opacity:0;pointer-events:none;will-change:transform}
-.loupe{z-index:0;background:radial-gradient(circle at 36% 30%,#fffffe,#b9b2cf 58%,#695b93);box-shadow:0 0 0 12px rgba(255,255,255,.16),0 0 0 13px rgba(70,75,110,.3),0 34px 60px -22px rgba(40,30,70,.4),0 10px 26px -8px rgba(40,30,70,.2)}
-/* the rim is the bevelled edge of a clear glass lens: see-through, with bright glints where the light catches it; the knit stops at its inner edge */
-.loupe-hi::after{content:"";position:absolute;inset:-12px;border-radius:50%;-webkit-backdrop-filter:blur(2.5px) brightness(1.06);backdrop-filter:blur(2.5px) brightness(1.06);background:conic-gradient(from 0deg,rgba(255,255,255,.4) 0deg,rgba(200,208,228,.26) 45deg,rgba(110,118,150,.3) 105deg,rgba(255,255,255,.8) 138deg,rgba(170,178,205,.26) 172deg,rgba(110,118,150,.26) 245deg,rgba(255,255,255,.96) 312deg,rgba(255,255,255,.4) 360deg);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 12px),#000 calc(100% - 11.3px));mask:radial-gradient(closest-side,transparent calc(100% - 12px),#000 calc(100% - 11.3px));box-shadow:inset 0 0 0 1px rgba(255,255,255,.8)}
-.loupe-hi::before{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.9),0 0 0 2px rgba(60,65,100,.16)}
+.loupe{z-index:0;background:radial-gradient(circle at 36% 30%,#fffffe,#e9e6f1 70%,#dcd8e8)}
+.loupe::after{content:"";position:absolute;inset:-6%;border-radius:50%;box-shadow:0 38px 64px -26px rgba(40,30,70,.42),0 14px 30px -12px rgba(40,30,70,.22),0 0 14px rgba(255,255,255,.4)}
+/* a frameless glass disc: no border at all. The knit runs right to the edge, and the outer part of the disc is a soft clear bevel
+   where what is underneath turns lighter and slightly blurred, with glints where the light catches the glass */
+.loupe-hi::after{content:"";position:absolute;inset:-6%;border-radius:50%;-webkit-backdrop-filter:blur(2.5px) brightness(1.03);backdrop-filter:blur(2.5px) brightness(1.03);background:radial-gradient(closest-side,rgba(255,255,255,0) 87%,rgba(255,255,255,.65) 89.4%,rgba(255,255,255,.14) 90.8%,rgba(160,166,196,.1) 93%,rgba(255,255,255,.04) 96%,rgba(255,255,255,.2) 98.4%,rgba(255,255,255,.85) 99.6%,rgba(255,255,255,.5) 100%),conic-gradient(from 0deg,rgba(255,255,255,.14) 0deg,rgba(255,255,255,0) 60deg,rgba(150,156,190,.14) 110deg,rgba(255,255,255,.42) 140deg,rgba(255,255,255,0) 180deg,rgba(150,156,190,.12) 250deg,rgba(255,255,255,.7) 312deg,rgba(255,255,255,.14) 360deg);-webkit-mask:radial-gradient(closest-side,transparent 87%,#000 89.6%);mask:radial-gradient(closest-side,transparent 87%,#000 89.6%)}
+.loupe-hi::before{content:none}
 /* the face of the lens: a soft sheen, a bright crescent of reflected light top left and a fainter one bottom right */
-.glare{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.2) 0%,rgba(255,255,255,0) 36%),radial-gradient(closest-side,rgba(30,35,60,0) 82%,rgba(30,35,60,.12) 100%);box-shadow:inset 0 0 0 1.5px rgba(40,45,70,.22),inset 0 0 9px 2px rgba(255,255,255,.4)}
-.glare::before,.glare::after,.miniglass::before{content:"";position:absolute;inset:3.5%;border-radius:50%;-webkit-mask:radial-gradient(closest-side,transparent 89%,#000 91.5%,#000 96%,transparent 98.5%);mask:radial-gradient(closest-side,transparent 89%,#000 91.5%,#000 96%,transparent 98.5%);filter:blur(1px)}
-.glare::before,.miniglass::before{background:conic-gradient(from 270deg,transparent 0 12deg,rgba(255,255,255,.95) 42deg,transparent 78deg,transparent 360deg)}
-.glare::after{background:conic-gradient(from 90deg,transparent 0 22deg,rgba(255,255,255,.5) 44deg,transparent 66deg,transparent 360deg)}
-/* the ring on the sock is the same lens, small: a glass disc with a bevelled edge, glints and a little shadow; the sock shows through unchanged */
+.glare{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.2) 0%,rgba(255,255,255,0) 34%)}
+.glare::before,.glare::after,.miniglass::before{content:"";position:absolute;inset:-5.4%;border-radius:50%;-webkit-mask:radial-gradient(closest-side,transparent 93.5%,#000 95.5%,#000 98.4%,transparent 100%);mask:radial-gradient(closest-side,transparent 93.5%,#000 95.5%,#000 98.4%,transparent 100%);filter:blur(1px)}
+.glare::before,.miniglass::before{background:conic-gradient(from 270deg,transparent 0 8deg,rgba(255,255,255,1) 42deg,transparent 80deg,transparent 360deg)}
+.glare::after{background:conic-gradient(from 90deg,transparent 0 18deg,rgba(255,255,255,.7) 44deg,transparent 70deg,transparent 360deg)}
+/* the ring on the sock is the same frameless glass disc, small; the sock shows through unchanged */
 #storyLink circle{stroke:transparent!important;fill:none!important}
-.miniglass{position:absolute;left:0;top:0;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;opacity:0;background:linear-gradient(135deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,0) 44%),radial-gradient(closest-side,rgba(30,35,60,0) 76%,rgba(30,35,60,.1) 100%);box-shadow:0 0 0 1px rgba(255,255,255,.95),0 0 0 3.2px rgba(255,255,255,.3),0 0 0 3.9px rgba(70,75,110,.38),0 7px 14px -5px rgba(40,30,70,.4),inset 0 0 0 1px rgba(40,45,70,.2),inset 0 2px 5px rgba(255,255,255,.65),inset 0 -5px 8px -4px rgba(30,35,60,.3)}
-.miniglass::before{inset:6%;filter:blur(.5px)}
+.miniglass{position:absolute;left:0;top:0;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;opacity:0;background:linear-gradient(135deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,0) 38%)}
+.miniglass::after{content:"";position:absolute;inset:-9%;border-radius:50%;-webkit-backdrop-filter:blur(.8px) brightness(1.03);backdrop-filter:blur(.8px) brightness(1.03);background:radial-gradient(closest-side,rgba(255,255,255,0) 81%,rgba(255,255,255,.75) 84.6%,rgba(255,255,255,.1) 88%,rgba(150,156,190,.16) 93%,rgba(255,255,255,.2) 97%,rgba(255,255,255,.9) 99.2%,rgba(255,255,255,.5) 100%);-webkit-mask:radial-gradient(closest-side,transparent 81%,#000 84.5%);mask:radial-gradient(closest-side,transparent 81%,#000 84.5%)}
+.miniglass::before{inset:-8.4%;filter:blur(.5px);z-index:1}
+.miniglass i{position:absolute;inset:-9%;border-radius:50%;box-shadow:0 10px 16px -6px rgba(40,30,70,.5),0 3px 6px -1px rgba(40,30,70,.25)}
 .story.no-gl .miniglass{display:none}
 #storyLink path{stroke:rgba(120,110,160,.75)!important}
-.loupe-hi{z-index:3;box-shadow:inset 0 14px 30px -14px rgba(255,255,255,.55),inset 0 -26px 40px -16px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.08)}
+.loupe-hi{z-index:3;box-shadow:inset 0 14px 30px -14px rgba(255,255,255,.5),inset 0 -22px 36px -18px rgba(30,25,50,.22)}
 .lens::after{opacity:var(--blob,0)}
 .knitlogo{position:absolute;inset:0;border-radius:50%;overflow:hidden;opacity:0}
 .knitlogo img{display:block;width:100%;height:100%;-webkit-mask-image:radial-gradient(closest-side,#000 94.5%,transparent 99.5%);mask-image:radial-gradient(closest-side,#000 94.5%,transparent 99.5%)}
@@ -195,11 +199,11 @@ h1 em{font-style:italic;color:var(--emerald)}
     <div class="story__sock"><img id="storySock" src="/hero-demo-12/sock-final.webp" alt="The finished white Written sock" width="1120" height="1400"></div>
     <div class="lens" id="lens"><i class="loupe" id="loupe"></i><i class="loupe-hi" id="loupeHi"><span class="knitlogo" id="knitLogo"><img src="/hero-demo-12/knit-blank.webp" alt="" width="900" height="900"><canvas class="inkfx" id="haloFx"></canvas><canvas class="inkfx" id="inkFx"></canvas><i class="dia"></i><canvas class="laserfx" id="laserFx"></canvas><b class="laser" id="laser"></b></span><i class="glare"></i></i></div>
     <canvas id="lensGL" role="img" aria-label="The sock's yarn, magnified"></canvas>
-    <svg id="storyLink" aria-hidden="true"><path/><circle/></svg><i class="miniglass" id="miniGlass" aria-hidden="true"></i>
+    <svg id="storyLink" aria-hidden="true"><path/><circle/></svg><i class="miniglass" id="miniGlass" aria-hidden="true"><i></i></i>
     <ol class="story__rail" aria-hidden="true"><i></i><i></i></ol>
   </div>
 </section>
-<script type="module" src="/hero-demo-12/story.js?v=glass1"></script>
+<script type="module" src="/hero-demo-12/story.js?v=glass4"></script>
 
 
 <script id="vs" type="x-shader/x-vertex">#version 300 es
