@@ -70,7 +70,7 @@ function init() {
   const terry = terryPatch({ wales: 9, courses: 8 });
   const terryHolder = new THREE.Group(); terryHolder.add(terry); scene.add(terryHolder);
   // a glass heel: it drops onto the pile, sinks in, bounces and settles
-  const PAD = { a: 3.4, b: 2.0, c: 0.9, x: 0.05, y: -0.9, z: 30, v: 0, on: false, lift: 0, done: false };
+  const PAD = { a: 3.4, b: 2.0, c: 0.9, x: 0, y: -0.5, z: 30, v: 0, on: false, lift: 0, done: false };
   // clear glass: almost invisible body, sharp highlights, and a bright rim where you look through its edge
   const glass = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.0, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.0, transparent: true, opacity: 0.17, depthWrite: false, envMapIntensity: 3.4, specularIntensity: 1, side: THREE.FrontSide });
   const glassIn = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { tint: { value: new THREE.Color('#ffffff') } },
