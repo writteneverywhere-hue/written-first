@@ -117,29 +117,30 @@ h1 em{font-style:italic;color:var(--emerald)}
 .lens::after{content:"";position:absolute;left:8%;right:8%;bottom:-9%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(40,30,70,.2),rgba(40,30,70,0));pointer-events:none}
 .loupe,.loupe-hi{position:absolute;left:calc(50% - .9rem);top:50%;width:min(52svh,31vw,31rem);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) scale(.001);opacity:0;pointer-events:none;will-change:transform}
 .loupe{z-index:0;background:radial-gradient(circle at 36% 30%,#fffffe,#e9e6f1 70%,#dcd8e8)}
-.loupe::after{content:"";position:absolute;inset:-6%;border-radius:50%;box-shadow:0 38px 64px -26px rgba(40,30,70,.42),0 14px 30px -12px rgba(40,30,70,.22),0 0 14px rgba(255,255,255,.4)}
+.loupe::after{content:"";position:absolute;inset:0;border-radius:50%;transform:translateY(3.2%);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);background:linear-gradient(to bottom,rgba(255,255,255,0) 52%,rgba(255,255,255,.5) 78%,rgba(214,217,236,.78) 93%,rgba(255,255,255,.95) 98.6%,rgba(200,204,228,.7) 100%);box-shadow:0 44px 60px -30px rgba(40,30,70,.55),0 18px 28px -14px rgba(40,30,70,.32),0 4px 6px -1px rgba(40,30,70,.2),inset 0 -2px 3px -1px rgba(255,255,255,.9)}
 /* a frameless glass disc: no border at all. The knit runs right to the edge, and the outer part of the disc is a soft clear bevel
    where what is underneath turns lighter and slightly blurred, with glints where the light catches the glass */
-.loupe-hi::after{content:"";position:absolute;inset:-6%;border-radius:50%;-webkit-backdrop-filter:blur(2.5px) brightness(1.03);backdrop-filter:blur(2.5px) brightness(1.03);background:radial-gradient(closest-side,rgba(255,255,255,0) 87%,rgba(255,255,255,.65) 89.4%,rgba(255,255,255,.14) 90.8%,rgba(160,166,196,.1) 93%,rgba(255,255,255,.04) 96%,rgba(255,255,255,.2) 98.4%,rgba(255,255,255,.85) 99.6%,rgba(255,255,255,.5) 100%),conic-gradient(from 0deg,rgba(255,255,255,.14) 0deg,rgba(255,255,255,0) 60deg,rgba(150,156,190,.14) 110deg,rgba(255,255,255,.42) 140deg,rgba(255,255,255,0) 180deg,rgba(150,156,190,.12) 250deg,rgba(255,255,255,.7) 312deg,rgba(255,255,255,.14) 360deg);-webkit-mask:radial-gradient(closest-side,transparent 87%,#000 89.6%);mask:radial-gradient(closest-side,transparent 87%,#000 89.6%)}
+.loupe-hi::after{content:"";position:absolute;inset:0;border-radius:50%;-webkit-backdrop-filter:blur(3.4px) brightness(1.1) contrast(.86);backdrop-filter:blur(3.4px) brightness(1.1) contrast(.86);background:radial-gradient(closest-side,rgba(255,255,255,0) 80%,rgba(255,255,255,.14) 88%,rgba(255,255,255,.34) 94%,rgba(255,255,255,.72) 97.2%,rgba(248,249,253,.8) 100%),conic-gradient(from 0deg,rgba(255,255,255,.22) 0deg,rgba(255,255,255,0) 60deg,rgba(120,125,165,.16) 115deg,rgba(120,125,165,.26) 160deg,rgba(120,125,165,.2) 200deg,rgba(120,125,165,.06) 240deg,rgba(255,255,255,.36) 305deg,rgba(255,255,255,.22) 360deg);-webkit-mask:radial-gradient(closest-side,transparent 80%,#000 91%);mask:radial-gradient(closest-side,transparent 80%,#000 91%)}
 .loupe-hi::before{content:none}
 /* the face of the lens: a soft sheen, a bright crescent of reflected light top left and a fainter one bottom right */
-.glare{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.2) 0%,rgba(255,255,255,0) 34%)}
-.glare::before,.glare::after,.miniglass::before{content:"";position:absolute;inset:-5.4%;border-radius:50%;-webkit-mask:radial-gradient(closest-side,transparent 93.5%,#000 95.5%,#000 98.4%,transparent 100%);mask:radial-gradient(closest-side,transparent 93.5%,#000 95.5%,#000 98.4%,transparent 100%);filter:blur(1px)}
-.glare::before,.miniglass::before{background:conic-gradient(from 270deg,transparent 0 8deg,rgba(255,255,255,1) 42deg,transparent 80deg,transparent 360deg)}
-.glare::after{background:conic-gradient(from 90deg,transparent 0 18deg,rgba(255,255,255,.7) 44deg,transparent 70deg,transparent 360deg)}
+.glare{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse 70% 55% at 30% 22%,rgba(255,255,255,.2),rgba(255,255,255,0) 62%),radial-gradient(closest-side,rgba(40,42,80,0) 70%,rgba(40,42,80,.07) 86%,rgba(40,42,80,0) 93%);box-shadow:inset 0 0 0 1.4px #fff,inset 0 -6px 8px -3px rgba(70,72,110,.42),inset 0 4px 6px -2px #fff,inset 5px 5px 9px -4px rgba(255,255,255,.9)}
+.glare::before,.glare::after,.miniglass::before{content:"";position:absolute;inset:0;border-radius:50%;-webkit-mask:radial-gradient(closest-side,transparent 94.6%,#000 95.6%,#000 96.6%,transparent 97.8%);mask:radial-gradient(closest-side,transparent 94.6%,#000 95.6%,#000 96.6%,transparent 97.8%);filter:blur(.6px)}
+.glare::before,.miniglass::before{background:conic-gradient(from 180deg,rgba(255,255,255,.25) 0deg,rgba(255,255,255,.55) 60deg,rgba(255,255,255,1) 130deg,rgba(255,255,255,.7) 200deg,rgba(255,255,255,.3) 270deg,rgba(255,255,255,.55) 320deg,rgba(255,255,255,.25) 360deg)}
+.glare::after{-webkit-mask:radial-gradient(closest-side,transparent 84%,#000 86%,#000 87%,transparent 90%);mask:radial-gradient(closest-side,transparent 84%,#000 86%,#000 87%,transparent 90%);filter:blur(1.5px);background:conic-gradient(from 180deg,rgba(255,255,255,.1) 0deg,rgba(255,255,255,.35) 90deg,rgba(255,255,255,.7) 135deg,rgba(255,255,255,.3) 190deg,rgba(255,255,255,.08) 270deg,rgba(255,255,255,.1) 360deg)}
 /* the ring on the sock is the same frameless glass disc, small; the sock shows through unchanged */
 #storyLink circle{stroke:transparent!important;fill:none!important}
-.miniglass{position:absolute;left:0;top:0;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;opacity:0;background:linear-gradient(135deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,0) 38%)}
-.miniglass::after{content:"";position:absolute;inset:-9%;border-radius:50%;-webkit-backdrop-filter:blur(.8px) brightness(1.03);backdrop-filter:blur(.8px) brightness(1.03);background:radial-gradient(closest-side,rgba(255,255,255,0) 81%,rgba(255,255,255,.75) 84.6%,rgba(255,255,255,.1) 88%,rgba(150,156,190,.16) 93%,rgba(255,255,255,.2) 97%,rgba(255,255,255,.9) 99.2%,rgba(255,255,255,.5) 100%);-webkit-mask:radial-gradient(closest-side,transparent 81%,#000 84.5%);mask:radial-gradient(closest-side,transparent 81%,#000 84.5%)}
-.miniglass::before{inset:-8.4%;filter:blur(.5px);z-index:1}
-.miniglass i{position:absolute;inset:-9%;border-radius:50%;box-shadow:0 10px 16px -6px rgba(40,30,70,.5),0 3px 6px -1px rgba(40,30,70,.25)}
+.miniglass{position:absolute;left:0;top:0;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;opacity:0}
+.miniglass::after{content:"";position:absolute;inset:-14%;border-radius:50%;-webkit-backdrop-filter:blur(1.3px) brightness(1.05);backdrop-filter:blur(1.3px) brightness(1.05);background:radial-gradient(closest-side,rgba(255,255,255,0) 74%,rgba(255,255,255,.18) 86%,rgba(255,255,255,.45) 96%,rgba(244,245,252,.55) 100%);-webkit-mask:radial-gradient(closest-side,transparent 74%,#000 84%);mask:radial-gradient(closest-side,transparent 74%,#000 84%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.95),inset 0 -3px 4px -2px rgba(70,72,110,.45),inset 0 2px 3px -1px rgba(255,255,255,.9)}
+.miniglass::before{inset:-14%;filter:blur(.4px);z-index:1}
+.miniglass i{position:absolute;inset:-14%;border-radius:50%;transform:translateY(4.5%);background:linear-gradient(to bottom,rgba(255,255,255,0) 52%,rgba(255,255,255,.5) 78%,rgba(214,217,236,.78) 93%,rgba(255,255,255,.95) 98.6%,rgba(200,204,228,.7) 100%);box-shadow:0 12px 16px -8px rgba(40,30,70,.6),0 4px 7px -3px rgba(40,30,70,.35)}
 .story.no-gl .miniglass{display:none}
 #storyLink path{stroke:rgba(120,110,160,.75)!important}
 .loupe-hi{z-index:3;box-shadow:inset 0 14px 30px -14px rgba(255,255,255,.5),inset 0 -22px 36px -18px rgba(30,25,50,.22)}
 .lens::after{opacity:var(--blob,0)}
 .knitlogo{position:absolute;inset:0;border-radius:50%;overflow:hidden;opacity:0}
 .knitlogo img{display:block;width:100%;height:100%;-webkit-mask-image:radial-gradient(closest-side,#000 94.5%,transparent 99.5%);mask-image:radial-gradient(closest-side,#000 94.5%,transparent 99.5%)}
-.knitlogo{background:#eceaf2}
+.knitlogo{background:#eceaf2 url(/hero-demo-12/knit-blank.webp) center/100% 100% no-repeat}
+.knitlogo>img,.knitlogo>canvas,.knitlogo>.dia{transform:scale(.86)}
 .knitlogo::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 10px 22px -12px rgba(255,255,255,.5),inset 0 -18px 30px -16px rgba(30,25,50,.35)}
 .knitlogo{--lc:#0b6b47}
 .inkfx{position:absolute;inset:0;width:100%;height:100%;-webkit-mask-image:radial-gradient(closest-side,#000 94.5%,transparent 99.5%);mask-image:radial-gradient(closest-side,#000 94.5%,transparent 99.5%)}
@@ -203,7 +204,7 @@ h1 em{font-style:italic;color:var(--emerald)}
     <ol class="story__rail" aria-hidden="true"><i></i><i></i></ol>
   </div>
 </section>
-<script type="module" src="/hero-demo-12/story.js?v=glass4"></script>
+<script type="module" src="/hero-demo-12/story.js?v=glass6"></script>
 
 
 <script id="vs" type="x-shader/x-vertex">#version 300 es
