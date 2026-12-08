@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Written Sock Story 12</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: studio-grey stage, copy on the left, the sock weaves itself on the right. One light theme, by choice: it matches the product photo. */
+:root{color-scheme:light;--studio:#e0dce8;--paper:#f6f5f9;--ink:#17161b;--muted:#5b5866;--line:rgba(23,22,27,.16);--emerald:#0b6b47;
+--display:"Instrument Serif","Iowan Old Style",Georgia,serif;--body:"Hanken Grotesk","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+html{scroll-snap-type:y mandatory}
+html,body{margin:0}
+body{background:var(--studio);color:var(--ink);font-family:var(--body);font-size:1rem;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--emerald);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">{ "imports": { "three": "/assets/vendor/three/build/three.module.js", "three/addons/": "/assets/vendor/three/addons/" } }</script>
+<link rel="preload" as="image" href="/hero-demo-13/knit-blank.webp">
+<link rel="preload" as="image" href="/hero-demo-13/knit-ink.webp">
+</head>
+<body>
+<style>
+.hero{min-height:100svh;scroll-snap-align:start;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;gap:clamp(1rem,4vw,4rem);padding:clamp(1.25rem,3vw,2.5rem) clamp(1.25rem,6vw,6rem);overflow:hidden}
+.copy{display:flex;flex-direction:column;gap:1.5rem;max-width:31rem;justify-self:end}
+.eyebrow{display:flex;align-items:center;gap:.6rem;font-size:.8125rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0}
+.eyebrow i{width:.55rem;height:.55rem;background:var(--dia,#0b6b47);transform:rotate(45deg) skew(-6deg,-6deg);transition:background .5s}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(3rem,6.4vw,5.75rem);line-height:.96;letter-spacing:-.015em;margin:0;text-wrap:balance}
+h1 em{font-style:italic;color:var(--emerald)}
+.lede{font-size:1.125rem;color:var(--muted);margin:0;max-width:27rem}
+.pick{display:flex;flex-direction:column;gap:.7rem;border:0;padding:0;margin:0;min-width:0}
+.pick legend{padding:0;font-size:.875rem;color:var(--muted)}
+.pick legend b{color:var(--ink);font-weight:600}
+.swatches{display:flex;gap:.75rem;flex-wrap:wrap}
+.sw{position:relative;width:2.75rem;height:2.75rem;border-radius:50%;border:1px solid var(--line);background:var(--paper);cursor:pointer;padding:0;display:grid;place-items:center;transition:border-color .2s,transform .2s}
+.sw::before{content:"";width:.95rem;height:.95rem;background:var(--c);transform:rotate(45deg) skew(-6deg,-6deg)}
+.sw:hover{transform:translateY(-2px)}
+.sw[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.actions{display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+.cta{display:inline-flex;align-items:center;gap:.6rem;background:var(--emerald);color:#fff;text-decoration:none;font-weight:600;padding:.95rem 1.6rem;border-radius:999px;transition:transform .2s,background .2s}
+.cta:hover{background:#07533a;transform:translateY(-1px)}
+.cta svg{width:1rem;height:1rem}
+.replay{background:none;border:0;padding:.4rem 0;cursor:pointer;font-weight:500;border-bottom:1px solid var(--line);display:inline-flex;gap:.45rem;align-items:center}
+.replay:hover{border-color:var(--ink)}
+.stage{position:relative;justify-self:start;width:min(100%,calc(min(90vh,58rem)*.8));aspect-ratio:1122/1402;perspective:1400px}
+.tilt{width:100%;height:100%;transform:rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg));transition:transform .5s cubic-bezier(.2,.7,.2,1);will-change:transform}
+.tilt{position:relative}
+.tilt canvas,.tilt img{display:block;width:100%;height:100%}
+.tilt #needle{position:absolute;inset:0;pointer-events:none;-webkit-mask-image:linear-gradient(#0000,#000 13%);mask-image:linear-gradient(#0000,#000 13%)}
+.tilt img{object-fit:contain;-webkit-mask-image:radial-gradient(closest-side,#000 82%,transparent);mask-image:radial-gradient(closest-side,#000 82%,transparent)}
+.loom{position:absolute;left:50%;bottom:1.1%;transform:translateX(-50%);width:max-content;max-width:100%;justify-content:center;padding:.3rem .8rem;border-radius:999px;background:rgba(224,220,232,calc(.82*var(--pk,0)));display:flex;align-items:center;gap:.75rem;font-size:.8125rem;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.loom .bar{width:6.5rem;height:2px;background:var(--line);overflow:hidden}
+.loom .bar b{display:block;height:100%;width:100%;background:var(--emerald);transform-origin:left;transform:scaleX(var(--p,1))}
+@media (max-width:820px){
+ .hero{grid-template-columns:minmax(0,1fr);gap:.5rem;padding-top:.75rem;align-content:start}
+ .stage{order:-1;justify-self:center;width:min(100%,54vh);margin-bottom:1rem}
+ .copy{justify-self:start;gap:1.1rem}
+ h1{font-size:clamp(2.6rem,12vw,3.6rem)}
+ .lede{font-size:1rem}
+ .loom{bottom:-.35rem}
+}
+</style>
+<section class="hero" aria-labelledby="hero-title">
+  <div class="copy">
+    <p class="eyebrow"><i aria-hidden="true"></i>Written &middot; Socks</p>
+    <h1 id="hero-title">Written, <em>thread</em> by thread.</h1>
+    <p class="lede">The ribbed white sock, woven thread by thread, with the Written signature embroidered on the leg. Pick the colour of your diamond.</p>
+    <fieldset class="pick">
+      <legend>Diamond: <b id="dia-name">Emerald</b></legend>
+      <div class="swatches">
+        <button class="sw" type="button" id="sw-emerald" data-k="emerald" data-name="Emerald" style="--c:#0b6b47" aria-pressed="true" aria-label="Emerald diamond"></button>
+        <button class="sw" type="button" id="sw-blue" data-k="blue" data-name="Royal blue" style="--c:#2342d4" aria-pressed="false" aria-label="Royal blue diamond"></button>
+        <button class="sw" type="button" id="sw-black" data-k="black" data-name="Matte black" style="--c:#17171a" aria-pressed="false" aria-label="Matte black diamond"></button>
+        <button class="sw" type="button" id="sw-red" data-k="red" data-name="Red" style="--c:#b5162f" aria-pressed="false" aria-label="Red diamond"></button>
+      </div>
+    </fieldset>
+    <div class="actions">
+      <a class="cta" href="#shop" id="cta">Shop the sock
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 8h11M9 3.5 13.5 8 9 12.5"/></svg></a>
+      <button class="replay" type="button" id="replay">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1M2.5 2.5v3h3"/></svg>Replay the weave</button>
+    </div>
+  </div>
+  <div class="stage" id="stage">
+    <div class="tilt" id="tilt">
+      <canvas id="gl" role="img" aria-label="A white ribbed Written sock weaving itself thread by thread from toe to cuff, then a needle embroiders the Written signature"></canvas>
+      <canvas id="needle" aria-hidden="true"></canvas>
+      <img id="still" src="/hero-demo-13/sock.webp" alt="White ribbed Written sock with embroidered signature and emerald diamond" hidden>
+    </div>
+    <div class="loom" aria-hidden="true"><span class="bar"><b id="bar"></b></span><span id="loom-text" style="min-width:11.5rem">Finished</span></div>
+  </div>
+</section>
+<style>
+/* Section 2. Layout idea: the finished sock on the left of centre, a magnifier on the right showing the yarn; one chapter per scroll. */
+.story{position:relative;height:200svh}
+.story__snap{position:absolute;left:0;width:1px;height:100svh;scroll-snap-align:start;scroll-snap-stop:always;pointer-events:none}
+.story__stage{position:sticky;top:0;height:100svh;overflow:hidden;display:grid;grid-template-columns:minmax(0,.95fr) auto minmax(0,1.05fr);align-items:center;gap:clamp(1rem,3vw,3.5rem);padding:clamp(1.25rem,3vw,2.5rem) clamp(1.25rem,6vw,6rem)}
+.story__copy{position:relative;justify-self:end;width:min(100%,31rem);min-height:24rem}
+.chap{position:absolute;inset:0;display:flex;flex-direction:column;gap:1.1rem;justify-content:center;opacity:0;transform:translateY(14px);transition:opacity .45s,transform .45s;pointer-events:none}
+.chap.is-on{opacity:1;transform:none;pointer-events:auto}
+.chap__n{display:flex;align-items:center;gap:.6rem;font-size:.8125rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0;font-variant-numeric:tabular-nums}
+.chap__h{font-family:var(--display);font-weight:400;font-size:clamp(2.8rem,5.6vw,5.4rem);line-height:.98;letter-spacing:-.012em;margin:0;text-wrap:balance}
+.chap__h em{font-style:italic;color:var(--emerald)}
+.chap__p{font-size:1.1875rem;color:var(--muted);margin:0;max-width:25rem}
+.chap__hint{display:inline-flex;align-items:center;gap:.5rem;font-size:.875rem;font-weight:500;color:var(--ink);margin:0}
+.chap__hint::before{content:"";width:.55rem;height:.55rem;border-radius:50%;background:var(--emerald)}
+.story__sock{height:min(66svh,42rem);aspect-ratio:1122/1402;justify-self:center;position:relative}
+.story__sock img{display:block;width:100%;height:100%;-webkit-mask-image:radial-gradient(closest-side,#000 80%,#0000);mask-image:radial-gradient(closest-side,#000 80%,#0000)}
+.lens{justify-self:center;width:min(62svh,35vw,38rem);aspect-ratio:1;position:relative;cursor:grab;touch-action:pan-y}
+.lens:active{cursor:grabbing}
+.lens::after{content:"";position:absolute;left:8%;right:8%;bottom:-9%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(40,30,70,.2),rgba(40,30,70,0));pointer-events:none}
+.loupe,.loupe-hi{position:absolute;left:calc(50% - .9rem);top:50%;width:min(52svh,31vw,31rem);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) scale(.001);opacity:0;pointer-events:none;will-change:transform}
+.loupe{z-index:0;background:radial-gradient(circle at 36% 30%,#fffffe,#e9e6f1 70%,#dcd8e8)}
+/* the circle is a bubble: no border and no frame. The picture runs right to the edge; all that marks the bubble is a hair-thin
+   bright edge, a soft glow just inside it, a faint shade at the bottom, and two glints of reflected light */
+.loupe{box-shadow:0 30px 46px -28px rgba(40,30,70,.26),0 8px 18px -12px rgba(40,30,70,.12)}
+.loupe-hi::before,.loupe-hi::after{content:none}
+.glare,.miniglass{pointer-events:none;border-radius:50%}
+.glare{position:absolute;inset:0;background:radial-gradient(closest-side,rgba(255,255,255,0) 95%,rgba(255,255,255,.3) 100%);box-shadow:inset 0 0 0 .8px rgba(255,255,255,.7),inset 0 0 7px 1px rgba(255,255,255,.3),inset 6px 8px 14px -11px rgba(255,255,255,.9),inset -5px -8px 14px -11px rgba(60,60,110,.22)}
+.glare::before,.miniglass::before{content:"";position:absolute;inset:1.6%;border-radius:50%;background:conic-gradient(from 270deg,transparent 0 20deg,rgba(255,255,255,.9) 42deg,rgba(255,255,255,.9) 50deg,transparent 72deg,transparent 360deg);-webkit-mask:radial-gradient(closest-side,transparent 95%,#000 96.5%,#000 98%,transparent 99.6%);mask:radial-gradient(closest-side,transparent 95%,#000 96.5%,#000 98%,transparent 99.6%);filter:blur(.9px)}
+.glare::after,.miniglass::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 200deg,rgba(150,190,255,.55),rgba(255,170,220,.45) 70deg,rgba(255,255,255,.1) 130deg,rgba(150,235,215,.45) 200deg,rgba(190,170,255,.5) 280deg,rgba(150,190,255,.55) 360deg);-webkit-mask:radial-gradient(closest-side,transparent 95.5%,#000 99%,#000 100%);mask:radial-gradient(closest-side,transparent 95.5%,#000 99%,#000 100%);filter:blur(.7px);opacity:.7}
+/* the ring on the sock is the same bubble, small; the sock shows through unchanged */
+#storyLink circle{stroke:transparent!important;fill:none!important}
+.miniglass{position:absolute;left:0;top:0;transform:translate(-50%,-50%);opacity:0;background:radial-gradient(closest-side,rgba(255,255,255,0) 90%,rgba(255,255,255,.35) 100%);box-shadow:inset 0 0 0 .7px rgba(255,255,255,.9),inset 0 0 4px .5px rgba(255,255,255,.4),inset -2px -4px 6px -5px rgba(60,60,110,.35),0 6px 10px -6px rgba(40,30,70,.34),0 1px 3px -1px rgba(40,30,70,.14)}
+.miniglass::before,.miniglass::after{filter:blur(.5px)}
+.story.no-gl .miniglass{display:none}
+/* this concept: the bubble without any shine - no soap colours and no glint, only the hair-thin edge and the shadow */
+.glare::before,.glare::after,.miniglass::before,.miniglass::after{content:none}
+#storyLink path{stroke:rgba(120,110,160,.75)!important}
+.loupe-hi{z-index:3}
+.lens::after{display:none}
+.knitlogo{position:absolute;inset:0;border-radius:50%;overflow:hidden;opacity:0}
+.knitlogo img{display:block;width:100%;height:100%}
+.knitlogo{background:#eceaf2}
+.knitlogo::after{content:none}
+.knitlogo{--lc:#0b6b47}
+.inkfx{position:absolute;inset:0;width:100%;height:100%}
+.knitlogo .dia{opacity:0}
+.laserfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.laser{display:none}
+/* the diamond in the picture is dark; this lays the thread colour over it so it matches the sock */
+.knitlogo .dia{position:absolute;inset:0;background:var(--lc);-webkit-clip-path:polygon(91.44% 37.11%, 99.11% 46.33%, 91.44% 55.56%, 83.78% 46.33%);clip-path:polygon(91.44% 37.11%, 99.11% 46.33%, 91.44% 55.56%, 83.78% 46.33%);mix-blend-mode:screen;opacity:.9;filter:saturate(1.15)}
+/* the light: a small hot point with a soft coloured glow that brightens the thread it passes over. Sized in em; the script sets font-size from the circle. */
+.laser{position:absolute;left:-.5em;top:-.5em;width:1em;height:1em;font-size:12px;border-radius:50%;background:radial-gradient(circle,#fff 0 38%,color-mix(in srgb,var(--lc) 50%,#fff) 70%,transparent 100%);opacity:0;will-change:transform}
+.laser::before{content:"";position:absolute;inset:-2.6em;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--lc) 85%,#fff) 0,color-mix(in srgb,var(--lc) 70%,transparent) 35%,transparent 100%);mix-blend-mode:screen}
+.laser::after{content:"";position:absolute;inset:-1.1em;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--lc) 60%,transparent),transparent);}
+.story.is-logo .chap[data-i="1"] .chap__hint{opacity:0}
+.chap__hint{transition:opacity .4s}
+#lensGL{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1}
+.story__copy{z-index:2}
+#storyLink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
+#storyLink circle{fill:none;stroke-width:2}
+#storyLink path{fill:none;stroke-width:1.6;stroke-dasharray:1 5;stroke-linecap:round}
+.story__rail{position:absolute;right:clamp(1rem,2.4vw,2rem);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:.6rem;margin:0;padding:0}
+.story__rail i{display:block;width:3px;height:1.6rem;border-radius:2px;background:var(--line);transition:background .3s}
+.story__rail i.is-on{background:var(--emerald)}
+.story.no-gl .lens,.story.no-gl #lensGL,.story.no-gl #storyLink{display:none}
+.hero__next{position:absolute;left:50%;bottom:.9rem;transform:translateX(-50%);font-size:.8125rem;color:var(--muted);display:flex;align-items:center;gap:.4rem;margin:0}
+@media (max-width:1200px){.story__rail{display:none}}
+@media (max-width:960px){
+ .story__stage{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);grid-template-rows:auto auto;align-content:center;align-items:center;gap:1.25rem 0;padding:1rem max(1.25rem,calc(50% - 15rem)) 1.25rem}
+ .story__sock{grid-column:1;grid-row:1;height:min(31svh,17rem);justify-self:start;margin-left:-2.6rem}
+ .lens{grid-column:2;grid-row:1;justify-self:end;width:min(62vw,34svh)}
+ .loupe,.loupe-hi{width:min(53vw,33svh);left:calc(100% - min(53vw,33svh)/2)}
+ .story__copy{grid-column:1/-1;grid-row:2;justify-self:start;width:100%;min-height:17.5rem}
+ .chap{justify-content:flex-start;gap:.8rem}
+ .chap__h{font-size:clamp(2.1rem,9.5vw,2.8rem)}
+ .chap__p{font-size:1rem}
+ .story__copy{min-height:17.5rem}
+ .story__rail{display:none}
+ .hero__next{display:none}
+}
+</style>
+<section class="story" id="story" aria-label="Inside the sock">
+  <i class="story__snap" style="top:0"></i><i class="story__snap" style="top:100svh"></i>
+  <div class="story__stage" id="storyStage">
+    <div class="story__copy" aria-live="polite">
+      <article class="chap" data-i="0">
+        <p class="chap__n">01 / 02 &middot; Softness</p>
+        <h2 class="chap__h">Cushioned<br><em>where you land.</em></h2>
+        <p class="chap__p">Inside the heel and sole, terry loops stand up like a soft pile. They squash with every step and spring back.</p>
+        <p class="chap__hint">Press and hold to drop the glass</p>
+      </article>
+      <article class="chap" data-i="1">
+        <p class="chap__n">02 / 02 &middot; Stretch</p>
+        <h2 class="chap__h">Ribs that<br><em>hold and give.</em></h2>
+        <p class="chap__p">Columns of knit loops, each one locked into the next: the leg stretches open, then pulls itself back. Then watch the laser write the name into it.</p>
+        <p class="chap__hint">Drag sideways to stretch</p>
+      </article>
+    </div>
+    <div class="story__sock"><img id="storySock" src="/hero-demo-13/sock-final.webp" alt="The finished white Written sock" width="1120" height="1400"></div>
+    <div class="lens" id="lens"><i class="loupe" id="loupe"></i><i class="loupe-hi" id="loupeHi"><span class="knitlogo" id="knitLogo"><img src="/hero-demo-13/knit-blank.webp" alt="" width="900" height="900"><canvas class="inkfx" id="haloFx"></canvas><canvas class="inkfx" id="inkFx"></canvas><i class="dia"></i><canvas class="laserfx" id="laserFx"></canvas><b class="laser" id="laser"></b></span><i class="glare"></i></i></div>
+    <canvas id="lensGL" role="img" aria-label="The sock's yarn, magnified"></canvas>
+    <svg id="storyLink" aria-hidden="true"><path/><circle/></svg><i class="miniglass" id="miniGlass" aria-hidden="true"></i>
+    <ol class="story__rail" aria-hidden="true"><i></i><i></i></ol>
+  </div>
+</section>
+<script type="module" src="/hero-demo-13/story.js?v=plain1"></script>
+
+
+<script id="vs" type="x-shader/x-vertex">#version 300 es
+in vec2 aPos; out vec2 vUv;
+void main(){ vUv=vec2(aPos.x*.5+.5,.5-aPos.y*.5); gl_Position=vec4(aPos,0.,1.); }
+</script>
+<script id="fs" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 outC;
+uniform sampler2D uA,uMask,uBlank,uEmbM,uEmbN,uEmbD,uEmbFN,uEmbFD;
+uniform mat3 uP2E; uniform vec3 uDiaA,uDiaB,uView; uniform vec2 uFocus; uniform float uSw,uGlow,uFar;
+uniform vec2 uCl[28]; uniform vec2 uTan[28]; uniform float uCum[28]; uniform vec3 uPoly[15];
+uniform float uFront,uTime,uStitch,uDone,uPx,uP;
+uniform float uProg;
+const vec2 SZ=vec2(1122.,1402.);
+const float DM=80.,DD=120.;
+float hash(float n){return fract(sin(n*127.1+3.7)*43758.5453);}
+float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  float a=hash(i.x+i.y*57.),b=hash(i.x+1.+i.y*57.),c=hash(i.x+(i.y+1.)*57.),d=hash(i.x+1.+(i.y+1.)*57.);
+  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
+float gT;
+vec2 proj(vec2 p){
+  float best=1e9; vec2 r=vec2(0.);
+  for(int i=0;i<27;i++){
+    vec2 a=uCl[i],b=uCl[i+1],ta=uTan[i],tb=uTan[i+1];
+    float fa=dot(p-a,ta),fb=dot(p-b,tb);
+    if((fa<0.&&i>0)||(fb>0.&&i<26)) continue;
+    float L=uCum[i+1]-uCum[i];
+    float u=(i==0&&fa<0.)?fa/L:((i==26&&fb>0.)?1.+fb/L:fa/max(fa-fb,1e-4));
+    vec2 tn=normalize(mix(ta,tb,clamp(u,0.,1.)));
+    float t=dot(p-(a+(b-a)*u),vec2(-tn.y,tn.x));
+    if(abs(t)<best){best=abs(t); r=vec2(uCum[i]+u*L,t);}
+  }
+  return r;
+}
+// x: coverage, y: thread shade, z: distance behind the growing edge
+vec3 weave(vec2 p){
+  vec2 st=proj(p); float s=st.x,t=st.y,P=uP,aa=.8*uPx; gT=t;
+  float fr=uFront+38.*(vnoise(vec2(t*.011,uTime*.35))-.5)+14.*(vnoise(vec2(t*.05+9.,uTime*.6))-.5);
+  float d=fr-s;
+  float dense=smoothstep(DM*.3,DM+DD,d);
+  float hw=mix(max(1.25,.9*uPx),P*.64,dense);
+  float cov=0.,shade=0.,warpC=0.,warpS=0.;
+  float j0=floor(t/P);
+  for(int k=-2;k<=2;k++){
+    float j=j0+float(k),h=hash(j),h2=hash(j+51.3);
+    float lead=24.+190.*h*h*h;
+    if(d<-lead) continue;
+    float loose=clamp(-d/lead,0.,1.);
+    float amp=(3.+11.*h2)*loose+1.5*(1.-dense);
+    float wob=sin(s*.042+h*40.+uTime*(1.1+h))*amp+sin(s*.12+h2*17.-uTime*1.9)*amp*.35;
+    float dist=abs(t-((j+.5)*P+wob*(1.-dense)));
+    float w=hw*(1.-.55*loose);
+    float c=1.-smoothstep(w-aa,w+aa,dist);
+    if(c>warpC){warpC=c;warpS=sqrt(max(0.,1.-dist*dist/(w*w)));}
+  }
+  cov=warpC; shade=warpS;
+  if(d>-P){
+    float r0=floor(s/P);
+    for(int k=-1;k<=1;k++){
+      float r=r0+float(k),h=hash(r+91.7);
+      float sr=(r+.5)*P,age=fr-sr;
+      if(age<0.) continue;
+      float reach=age*4.5+10.;
+      float ext=1.-smoothstep(reach-14.,reach,abs(t-(h-.5)*420.));
+      float young=clamp(1.-age/DM,0.,1.);
+      float wob=sin(t*.06+h*30.+uTime*1.6)*3.5*young*(1.-dense);
+      float dist=abs(s-sr-wob);
+      float c=(1.-smoothstep(hw-aa,hw+aa,dist))*ext;
+      float sh=sqrt(max(0.,1.-dist*dist/(hw*hw)));
+      bool over=mod(r+j0,2.)<1.;
+      if(c>cov||(over&&c>.5)){cov=max(cov,c);shade=sh;}
+    }
+  }
+  return vec3(cov,shade,d);
+}
+void main(){
+  // the stage can move in on the logo: uFocus (image px) is drawn at uView.xy, magnified uView.z
+  vec2 sp=vUv*SZ, p=uFocus+(sp-uView.xy)/uView.z, uv=p/SZ;
+  vec3 photo=texture(uA,uv).rgb;
+  vec3 m=texture(uMask,uv).rgb;
+  // the sock before any embroidery: each rib carried through where the logo will go
+  vec3 fabric=mix(photo,texture(uBlank,(p-vec2(423.,247.))/vec2(231.,155.)).rgb,m.b);
+  // embroidery from the site's baked stitch maps, laid down in needle order up to uStitch
+  vec2 lp=(uP2E*vec3(p,1.)).xy;
+  float inside=step(0.,lp.x)*step(lp.x,1.)*step(0.,lp.y)*step(lp.y,1.);
+  // seen small, threads this fine would vanish into flat ink, so a coarser bake of the same logo (few, fat threads) fades in as the view pulls back
+  float farK=smoothstep(.2,.9,uFar);
+  vec3 em=texture(uEmbM,lp,-.7*farK).rgb*inside;
+  em.rg=mix(em.rg,smoothstep(.3,.7,em.rg),farK);                             // and its outline is drawn crisper
+  vec4 ed=mix(vec4(.5,.5,.5,1.),mix(texture(uEmbD,lp),texture(uEmbFD,lp,-.9),farK),inside);
+  vec3 en=mix(texture(uEmbN,lp).xyz,texture(uEmbFN,lp,-.9).xyz,farK)*2.-1.;
+  float bD=ed.b; ed.b=clamp((ed.b-.5)*(1.+1.2*farK)+.5-.1*farK,0.,1.);
+  // raised edge: lit on the side facing the light, shaded on the far side
+  vec2 toL=vec2(-.0030,-.0052)*(1.+1.6*uFar); float lodE=1.5+2.*uFar;
+  vec3 eA=textureLod(uEmbM,lp+toL,lodE).rgb, eB=textureLod(uEmbM,lp-toL,lodE).rgb; float cv0=max(em.r,em.g);
+  float rimL=clamp(cv0-max(eA.r,eA.g),0.,1.), rimD=clamp(cv0-max(eB.r,eB.g),0.,1.);
+  float sewn=(1.-smoothstep(uStitch-.002,uStitch+.0005,em.b))*step(.0005,uStitch)*inside;
+  float cav=.6+.4*smoothstep(.55,1.,en.z);                                   // threads darken where they dive
+  float edge=mix(.55,1.,smoothstep(.35,.95,max(em.r,em.g)));                 // and sink into the knit at the edge
+  vec3 N=normalize(en), L=normalize(vec3(-.45,.6,.66)), Hh=normalize(L+vec3(0.,0.,1.));
+  vec2 d2=ed.rg*2.-1.; float ta=.5*atan(d2.y,d2.x); vec3 T=vec3(cos(ta),sin(ta),0.); T=normalize(T-N*dot(T,N));
+  float th=dot(T,Hh), satin=pow(sqrt(max(0.,1.-th*th)),20.)*step(.04,length(d2));   // sheen along each thread
+  float diff=.5+.7*max(dot(N,L),0.);
+  vec3 dia=mix(uDiaA,uDiaB,step(em.b,uSw));
+  vec3 cScript=vec3(.075,.078,.085)*cav*mix(.55-.2*farK,1.45+.25*farK,ed.b)*diff*mix(edge,1.,farK)+vec3(.17,.175,.185)*satin*(.3+.7*ed.b)*edge;
+  cScript=cScript*(1.-.4*rimD)+vec3(.11,.113,.12)*rimL*step(.6,cv0);
+  vec3 cDia=dia*(.6+.4*cav)*(.42+1.05*pow(ed.b,1.2))*diff*edge+(dia*.5+.06)*satin*ed.b*edge;
+  cDia=mix(cDia,dia*(.78+.42*bD),.72*uFar); cDia=cDia*(1.-.25*rimD)+(dia*.25+.05)*rimL*step(.6,cv0);
+  // a near-black thread has no colour to show its stitches with, so it is lit like the black of the word: charcoal threads with a sheen
+  vec3 cInk=vec3(.078,.081,.088)*cav*mix(.75,3.3,pow(bD,1.15))*diff*mix(edge,1.,farK)+vec3(.2,.205,.215)*satin*(.35+.65*bD);
+  cInk=cInk*(1.-.35*rimD)+vec3(.13,.133,.14)*rimL*step(.6,cv0);
+  cDia=mix(cDia,cInk,1.-smoothstep(.08,.22,dot(dia,vec3(.3,.59,.11))));                                  // seen small, the diamond is simply its thread colour
+  float occ=mix(1.,ed.a,sewn);
+  // the raised stitching throws a soft shadow down and to the right onto the knit
+  vec3 es=textureLod(uEmbM,lp-vec2(.0042,.0085)*(1.+1.5*uFar),3.2+1.1*uFar).rgb;
+  float shd=max(es.r,es.g)*(1.-smoothstep(uStitch-.012,uStitch+.002,es.b))*step(.0005,uStitch)*inside*(1.-max(em.r,em.g)*sewn);
+  vec3 sock=fabric*occ*(1.-.3*shd*(1.+.1*uFar)); sock=mix(sock,cScript*occ,em.r*sewn); sock=mix(sock,cDia*occ,em.g*sewn);
+  // the stitch being made catches the light
+  float front=(1.-smoothstep(0.,.011,abs(em.b-uStitch+.006)))*max(em.r,em.g)*step(uStitch,.999)*step(.001,uStitch);
+  sock+=uGlow*front*sewn*mix(vec3(.2),dia*.5,step(em.r,em.g));
+  vec3 col=sock;
+  if(uDone<1.){
+    // background without sock
+    vec2 n=(uv-.5)*2.; vec3 plate=vec3(0.); int q=0;
+    float px[5]; float py[5]; px[0]=1.; py[0]=1.;
+    for(int i=1;i<5;i++){ px[i]=px[i-1]*n.x; py[i]=py[i-1]*n.y; }
+    for(int i=0;i<5;i++){ for(int j=0;j<5-i;j++){ plate+=uPoly[q]*px[i]*py[j]; q++; } }
+    vec3 w=weave(p); float d=w.z,far=smoothstep(230.,330.,abs(gT));
+    float settle=smoothstep(DM+DD*.25,DM+DD+50.,d);
+    float bgIn=mix(smoothstep(DM*.6,DM+DD+110.,d),smoothstep(.35,.95,uProg),far);
+    float allow=mix(m.g,m.r,smoothstep(-10.,DM*.9,d));
+    float cov=w.x*allow;
+    vec3 yarnBase=mix(vec3(.95,.945,.965),sock,m.r);
+    float twist=.94+.06*sin(dot(p,vec2(.9,1.3))*1.1/max(1.,uPx*.6));
+    vec3 yarn=yarnBase*(.42+.58*w.y)*twist;
+    vec3 bg=mix(plate,photo,bgIn*(1.-m.r)+bgIn*m.r*settle);
+    // thread shadow on the backdrop
+    vec3 ws=weave(p-vec2(7.,10.));
+    float sh=ws.x*mix(m.g,m.r,smoothstep(-10.,DM,ws.z))*(1.-smoothstep(DM*.5,DM+DD,ws.z));
+    bg*=1.-.2*sh*(1.-cov);
+    col=mix(bg,mix(yarn,sock,settle),cov);
+    col=mix(col,sock,m.r*settle*smoothstep(.0,1.,cov));
+    col=mix(col,sock,uDone);
+  }
+  float a=smoothstep(0.,150.,sp.x)*smoothstep(0.,150.,SZ.x-sp.x)*smoothstep(0.,85.,sp.y)*smoothstep(0.,50.,SZ.y-sp.y);
+  outC=vec4(col*a,a);
+}
+</script>
+<script>
+(function(){
+"use strict";
+var D={"cl":[[161.5,1305.3],[206.4,1273.0],[251.3,1240.7],[296.2,1208.4],[341.1,1176.1],[383.3,1140.4],[422.4,1101.3],[458.0,1059.1],[489.8,1013.8],[517.2,965.9],[540.0,915.5],[557.6,863.1],[569.6,809.2],[575.8,754.2],[576.3,699.0],[572.0,643.9],[564.0,589.2],[553.2,534.9],[540.8,481.1],[527.3,427.4],[513.1,374.0],[498.3,320.7],[483.1,267.6],[467.8,214.4],[452.8,161.2],[437.8,108.0],[422.7,54.8],[407.7,1.6]],"cum":[0.0,55.31,110.62,165.93,221.24,276.52,331.81,387.03,442.37,497.56,552.87,608.15,663.37,718.72,773.92,829.19,884.47,939.83,995.04,1050.41,1105.67,1160.99,1216.22,1271.58,1326.85,1382.12,1437.43,1492.7],"poly":[[0.88196,0.86571,0.9109],[0.00254,0.00245,0.00285],[0.01068,0.01043,0.00998],[0.00179,0.00131,0.00127],[-0.01503,-0.01415,-0.01457],[0.0047,0.00372,0.00482],[-0.00208,-0.0018,-0.00184],[0.00064,0.00077,0.00095],[-0.0001,-7e-05,0.00015],[0.02406,0.02038,0.02213],[-0.00447,-0.00426,-0.00465],[-0.00629,-0.00609,-0.00663],[-0.01115,-0.00979,-0.01123],[0.00192,0.00158,0.00159],[-0.02872,-0.02534,-0.02586]],"p2e":[0.004832789225762683,0.0026289029977153147,0.0,-0.0013072630922232797,0.009718727743874679,0.0,-1.654033325030186,-4.004539681467339,1.0],"e2p":[[0.075317,0.020373,422.7753],[-0.020373,0.075317,297.683452]],"focus":[533.7,319.4],"pen":[[200.0,16.1,0.0,1],[182.2,36.8,0.0035,1],[160.7,65.1,0.0081,1],[156.5,71.5,0.0091,1],[148.0,82.5,0.0109,1],[140.4,94.3,0.0127,1],[133.6,103.2,0.0142,1],[121.4,121.7,0.0171,1],[95.6,164.0,0.0236,1],[80.4,191.0,0.0277,1],[64.0,223.1,0.0325,1],[61.8,226.5,0.0331,1],[41.1,272.1,0.0398,1],[39.5,277.2,0.0405,1],[31.8,295.8,0.0432,1],[24.2,319.4,0.0465,1],[19.6,338.0,0.049,1],[17.9,354.9,0.0512,1],[17.9,358.3,0.0516,1],[19.2,360.0,0.0519,1],[22.6,361.2,0.0524,1],[23.4,361.2,0.0555,0],[23.4,361.2,0.0555,1],[36.9,357.4,0.0574,1],[41.6,354.1,0.0581,1],[55.5,339.3,0.0607,1],[68.2,324.5,0.0631,1],[154.3,219.3,0.0805,1],[156.9,216.8,0.081,1],[162.0,214.2,0.0817,1],[175.5,209.2,0.0837,1],[177.2,208.8,0.087,0],[177.2,208.8,0.087,1],[178.4,210.0,0.0872,1],[178.4,211.7,0.0874,1],[173.4,233.7,0.0904,1],[166.6,245.5,0.0922,1],[151.0,277.6,0.097,1],[142.5,299.6,0.1001,1],[138.3,313.1,0.102,1],[136.6,326.6,0.1038,1],[137.0,333.4,0.1046,1],[137.9,336.7,0.1051,1],[139.1,338.4,0.1054,1],[140.8,339.3,0.1056,1],[145.9,340.5,0.1063,1],[157.7,338.4,0.1079,1],[159.4,337.6,0.1081,1],[166.2,333.4,0.1092,1],[179.3,323.7,0.1113,1],[212.6,294.5,0.1169,1],[248.5,260.3,0.1231,1],[296.7,215.9,0.1313,1],[306.0,208.3,0.1329,1],[311.1,206.2,0.1336,1],[317.8,204.5,0.1345,1],[177.2,208.3,0.1378,0],[177.2,208.3,0.1378,1],[198.3,180.0,0.1424,1],[199.1,178.3,0.1427,1],[227.0,143.7,0.1484,1],[237.1,132.7,0.1502,1],[319.5,204.1,0.1536,0],[319.5,204.1,0.1536,1],[324.6,207.5,0.1544,1],[328.8,211.3,0.1551,1],[330.5,212.1,0.1553,1],[337.3,213.4,0.1562,1],[349.1,213.8,0.1577,1],[350.8,214.7,0.158,1],[354.6,218.5,0.1586,1],[325.4,272.1,0.1619,0],[325.4,272.1,0.1619,1],[325.0,270.4,0.1621,1],[326.3,269.2,0.1623,1],[338.5,251.0,0.1652,1],[349.1,237.1,0.1674,1],[351.2,232.0,0.1682,1],[354.6,220.2,0.1698,1],[355.4,218.9,0.1731,0],[355.4,218.9,0.1731,1],[362.2,215.1,0.1741,1],[370.2,208.8,0.1754,1],[371.5,207.9,0.1787,0],[371.5,207.9,0.1787,1],[373.2,208.3,0.1789,1],[374.8,207.9,0.1792,1],[391.7,202.4,0.1815,1],[401.5,195.2,0.1831,1],[418.4,191.0,0.1854,1],[386.2,176.7,0.1886,0],[386.2,176.7,0.1886,1],[378.6,185.5,0.1901,1],[375.3,194.0,0.1913,1],[371.5,207.5,0.1932,1],[419.2,191.4,0.1963,0],[419.2,191.4,0.1963,1],[420.0,203.3,0.1978,1],[421.3,208.3,0.1985,1],[423.4,211.3,0.199,1],[428.5,213.0,0.1997,1],[447.1,212.6,0.202,1],[448.8,213.0,0.2022,1],[450.0,214.2,0.2024,1],[419.2,191.0,0.2056,0],[419.2,191.0,0.2056,1],[420.0,189.3,0.2058,1],[450.0,214.7,0.2091,0],[450.0,214.7,0.2091,1],[445.8,233.3,0.2117,1],[444.1,236.6,0.2122,1],[441.2,251.8,0.2142,1],[442.0,255.2,0.2146,1],[442.9,256.9,0.2149,1],[444.5,258.2,0.2152,1],[449.6,257.8,0.2158,1],[461.4,255.2,0.2174,1],[475.0,246.8,0.2195,1],[493.1,232.8,0.2225,1],[511.7,227.3,0.2251,1],[450.5,214.2,0.2282,0],[450.5,214.2,0.2282,1],[464.4,201.2,0.2307,1],[476.2,185.1,0.2333,1],[485.1,174.1,0.2351,1],[507.9,136.5,0.2384,0],[507.9,136.5,0.2384,1],[508.3,134.8,0.2386,1],[515.9,127.2,0.24,1],[522.3,119.6,0.2412,1],[512.5,226.9,0.2444,0],[512.5,226.9,0.2444,1],[527.8,207.5,0.2475,1],[530.3,205.0,0.248,1],[547.6,177.9,0.2522,1],[566.6,152.2,0.2564,1],[570.0,143.7,0.2576,1],[572.5,133.6,0.259,1],[512.5,227.8,0.2622,0],[512.5,227.8,0.2622,1],[512.5,248.0,0.2647,1],[513.4,251.4,0.2652,1],[514.7,252.7,0.2654,1],[516.4,253.1,0.2657,1],[533.2,249.3,0.2679,1],[543.4,243.0,0.2695,1],[559.4,230.3,0.2721,1],[576.3,225.2,0.2745,1],[545.5,134.8,0.2778,0],[545.5,134.8,0.2778,1],[552.3,131.5,0.2788,1],[555.6,130.6,0.2792,1],[569.2,129.8,0.2809,1],[570.8,130.2,0.2812,1],[572.1,131.5,0.2814,1],[573.4,132.3,0.2847,0],[573.4,132.3,0.2847,1],[581.8,128.1,0.2859,1],[585.2,126.8,0.2864,1],[586.9,126.8,0.2866,1],[598.7,121.7,0.2883,1],[577.6,224.8,0.2916,0],[577.6,224.8,0.2916,1],[578.4,223.1,0.2919,1],[592.4,205.0,0.2948,1],[611.4,174.5,0.2995,1],[634.2,142.9,0.3046,1],[639.3,126.0,0.307,1],[577.6,225.2,0.3103,0],[577.6,225.2,0.3103,1],[578.0,238.7,0.312,1],[579.3,245.5,0.3129,1],[580.1,247.2,0.3131,1],[583.5,248.5,0.3136,1],[585.2,248.5,0.3138,1],[598.7,245.1,0.3157,1],[603.8,242.6,0.3164,1],[617.3,233.3,0.3186,1],[624.5,226.9,0.3198,1],[627.9,225.2,0.3203,1],[644.8,220.6,0.3226,1],[600.0,121.3,0.3257,0],[600.0,121.3,0.3257,1],[601.3,122.6,0.326,1],[604.6,123.4,0.3264,1],[626.6,122.2,0.3292,1],[636.7,122.2,0.3305,1],[638.4,123.4,0.3307,1],[600.0,120.9,0.334,0],[600.0,120.9,0.334,1],[604.2,105.7,0.3361,1],[606.3,102.3,0.3366,1],[622.8,82.9,0.3399,1],[640.5,63.4,0.3432,1],[642.2,62.6,0.3434,1],[640.1,124.3,0.3467,0],[640.1,124.3,0.3467,1],[643.5,122.2,0.3472,1],[648.6,120.1,0.3479,1],[655.3,118.4,0.3488,1],[663.8,114.1,0.3501,1],[665.0,113.7,0.3534,0],[665.0,113.7,0.3534,1],[668.0,116.3,0.3539,1],[691.7,115.4,0.3568,1],[722.1,112.0,0.3608,1],[752.5,110.3,0.3646,1],[757.5,108.6,0.3653,1],[760.9,106.5,0.3658,1],[665.0,113.3,0.369,0],[665.0,113.3,0.369,1],[668.4,101.5,0.3706,1],[671.4,94.7,0.3716,1],[675.2,90.9,0.3723,1],[687.8,75.3,0.3748,1],[692.9,70.2,0.3757,1],[696.7,65.1,0.3765,1],[699.3,62.6,0.377,1],[700.9,62.2,0.3772,1],[662.1,202.0,0.3804,0],[662.1,202.0,0.3804,1],[666.3,186.8,0.3825,1],[676.4,175.0,0.3845,1],[683.6,168.6,0.3857,1],[695.0,160.2,0.3876,1],[700.1,157.2,0.3883,1],[705.2,155.1,0.3891,1],[717.0,153.4,0.3906,1],[718.7,153.8,0.3908,1],[722.1,156.0,0.3914,1],[722.9,159.3,0.3918,1],[722.9,162.7,0.3923,1],[720.0,172.9,0.3937,1],[715.3,179.6,0.3948,1],[707.3,187.2,0.3962,1],[697.6,194.0,0.3977,1],[687.4,199.5,0.3992,1],[682.4,201.6,0.4,1],[667.2,204.1,0.402,1],[663.8,204.1,0.4024,1],[662.5,202.8,0.4026,1],[661.7,202.4,0.4058,0],[661.7,202.4,0.4058,1],[654.9,206.2,0.4069,1],[651.9,208.8,0.4074,1],[648.6,213.8,0.4082,1],[645.2,220.6,0.4092,1],[645.2,221.0,0.4123,0],[645.2,221.0,0.4123,1],[646.9,234.5,0.4141,1],[648.6,239.6,0.4148,1],[651.1,242.1,0.4152,1],[654.5,243.8,0.4157,1],[659.5,244.7,0.4164,1],[669.7,243.4,0.4177,1],[678.1,241.3,0.4189,1],[683.2,239.2,0.4196,1],[700.1,230.3,0.4221,1],[716.6,219.3,0.4247,1],[728.8,210.4,0.4267,1],[745.7,205.8,0.429,1],[747.4,205.8,0.4292,1],[750.4,208.3,0.4297,1],[740.2,234.1,0.4329,0],[740.2,234.1,0.4329,1],[745.3,225.7,0.4342,1],[750.4,210.4,0.4364,1],[751.2,208.8,0.4397,0],[751.2,208.8,0.4397,1],[765.1,196.1,0.4421,1],[766.4,195.7,0.4453,0],[766.4,195.7,0.4453,1],[768.1,196.5,0.4456,1],[769.8,196.5,0.4458,1],[778.2,194.4,0.4469,1],[788.4,191.0,0.4484,1],[803.6,178.3,0.4509,1],[812.0,172.0,0.4523,1],[818.8,167.8,0.4533,1],[835.7,164.4,0.4556,1],[837.4,164.8,0.4558,1],[838.2,166.5,0.4561,1],[837.0,175.0,0.4572,1],[834.8,185.1,0.4585,1],[828.9,200.3,0.4607,1],[826.4,215.5,0.4627,1],[827.2,218.9,0.4632,1],[829.4,221.9,0.4636,1],[831.0,222.7,0.4639,1],[836.1,223.5,0.4646,1],[842.9,222.7,0.4654,1],[853.0,219.7,0.4669,1],[863.1,214.7,0.4684,1],[876.7,205.8,0.4705,1],[881.7,202.0,0.4713,1],[883.0,198.6,0.4718,1],[766.4,195.2,0.4751,0],[766.4,195.2,0.4751,1],[773.6,175.0,0.478,1],[777.8,168.6,0.479,1],[785.0,159.3,0.4805,1],[231.6,379.4,0.4806,1],[236.7,376.0,0.4814,1],[273.9,362.9,0.4867,1],[289.1,358.7,0.4888,1],[322.9,347.3,0.4935,1],[351.6,339.3,0.4975,1],[353.3,338.4,0.4978,1],[366.8,335.1,0.4996,1],[380.3,330.8,0.5015,1],[392.2,327.9,0.5031,1],[393.9,327.0,0.5034,1],[429.3,318.2,0.5082,1],[431.0,317.3,0.5084,1],[444.5,313.9,0.5103,1],[459.7,310.6,0.5123,1],[469.9,309.3,0.5137,1],[478.3,308.9,0.5147,1],[481.3,311.4,0.5152,1],[377.4,391.7,0.5184,0],[377.4,391.7,0.5184,1],[380.8,389.1,0.519,1],[394.3,381.1,0.5211,1],[412.9,371.0,0.5239,1],[415.0,367.6,0.5244,1],[419.2,357.4,0.5259,1],[422.6,354.9,0.5264,1],[449.6,338.9,0.5306,1],[475.0,325.8,0.5344,1],[480.9,313.9,0.5362,1],[413.3,371.0,0.5395,0],[413.3,371.0,0.5395,1],[416.2,373.1,0.54,1],[417.9,373.1,0.5402,1],[434.8,370.1,0.5424,1],[443.3,367.2,0.5436,1],[450.0,364.2,0.5446,1],[455.1,362.9,0.5453,1],[505.8,345.2,0.5525,1],[544.7,334.2,0.5578,1],[551.4,331.7,0.5588,1],[597.0,319.4,0.5651,1],[647.7,307.2,0.572,1],[657.9,305.5,0.5733,1],[686.6,298.7,0.5772,1],[706.9,295.4,0.5799,1],[740.6,288.6,0.5844,1],[755.9,286.5,0.5864,1],[767.7,283.9,0.588,1],[786.3,281.4,0.5904,1],[804.9,278.0,0.5929,1],[818.4,276.8,0.5946,1],[840.3,273.8,0.5975,1],[843.7,272.5,0.598,1],[482.1,312.2,0.6012,0],[482.1,312.2,0.6012,1],[515.9,300.8,0.606,1],[521.0,299.6,0.6067,1],[527.8,297.0,0.6077,1],[539.6,294.1,0.6093,1],[544.7,292.0,0.61,1],[896.4,209.7,0.61,1],[922.0,184.1,0.7075,1],[947.6,209.7,0.805,1],[922.0,235.2,0.9025,1],[896.4,209.7,1.0,1]],"tScript":0.61};
+var MACHINE=false;   // false: the needle writes like a hand; true: it punches like an embroidery machine
+var S_END=1410, DM=80, DD=120;
+var canvas=document.getElementById('gl'), still=document.getElementById('still'), tilt=document.getElementById('tilt'), stage=document.getElementById('stage');
+var ncv=document.getElementById('needle'), nctx=ncv.getContext('2d');
+var loomText=document.getElementById('loom-text'), bar=document.getElementById('bar');
+var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(reduce) document.getElementById('replay').hidden=true;
+var gl=canvas.getContext('webgl2',{premultipliedAlpha:true,antialias:false,alpha:true});
+// thread colours as on the main site (assets/js/data.js)
+var THREADS={emerald:{name:'Emerald',hex:'#0b6b47'},blue:{name:'Royal blue',hex:'#2342d4'},black:{name:'Matte black',hex:'#17171a'},red:{name:'Red',hex:'#b5162f'}};
+var INK={r:18,g:18,b:20};
+var current='emerald';
+
+function fallback(){ canvas.hidden=true; ncv.hidden=true; still.hidden=false; }
+function loadImg(src){ return new Promise(function(res,rej){ var i=new Image(); i.onload=function(){res(i)}; i.onerror=rej; i.src=src; }); }
+function rgb(hex){ var n=parseInt(hex.slice(1),16); return {r:n>>16&255,g:n>>8&255,b:n&255}; }
+function lin(hex){ var c=rgb(hex); return [c.r/255,c.g/255,c.b/255]; }
+
+function setPressed(k){
+  document.querySelectorAll('.sw').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.k===k?'true':'false'); });
+  document.getElementById('dia-name').textContent=THREADS[k].name;
+  document.querySelector('.eyebrow i').style.setProperty('--dia', THREADS[k].hex);
+}
+function wireStatic(){
+  // no WebGL: swatches still name the choice, the still image shows the emerald pair
+  document.querySelectorAll('.sw').forEach(function(b){ b.addEventListener('click',function(){ setPressed(b.dataset.k); }); });
+  document.getElementById('replay').hidden=true;
+}
+if(!gl){ fallback(); wireStatic(); return; }
+
+function sh(type,id){ var s=gl.createShader(type); gl.shaderSource(s,document.getElementById(id).textContent.trim()); gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+var prog,U={};
+try{
+  prog=gl.createProgram(); gl.attachShader(prog,sh(gl.VERTEX_SHADER,'vs')); gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,'fs')); gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+}catch(err){ console.error(err); fallback(); wireStatic(); return; }
+gl.useProgram(prog);
+['uA','uMask','uBlank','uEmbM','uEmbN','uEmbD','uEmbFN','uEmbFD','uP2E','uDiaA','uDiaB','uSw','uCl','uCum','uPoly','uFront','uTime','uStitch','uDone','uPx','uP','uTan','uProg','uView','uFocus','uGlow','uFar'].forEach(function(n){ U[n]=gl.getUniformLocation(prog,n); });
+var buf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buf); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+var loc=gl.getAttribLocation(prog,'aPos'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+gl.uniform2fv(U.uCl,new Float32Array(D.cl.flat())); gl.uniform1fv(U.uCum,new Float32Array(D.cum)); gl.uniform3fv(U.uPoly,new Float32Array(D.poly.flat()));
+gl.uniformMatrix3fv(U.uP2E,false,new Float32Array(D.p2e));
+// the stage moves in on the logo while it is embroidered
+var FOCUS=D.focus, TARGET=[561,650], ZOOM=3.0, view={k:0}, glow=0;
+gl.uniform2f(U.uFocus,FOCUS[0],FOCUS[1]);
+function viewNow(){ var k=view.k; return {x:FOCUS[0]+(TARGET[0]-FOCUS[0])*k,y:FOCUS[1]+(TARGET[1]-FOCUS[1])*k,z:1+(ZOOM-1)*k}; }
+// tangent at each centreline point, so rows of thread stay evenly spaced round the heel
+(function(){ var n=D.cl.length,out=[]; for(var i=0;i<n;i++){ var p=D.cl[Math.max(0,i-1)],q=D.cl[Math.min(n-1,i+1)],dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy); out.push(dx/L,dy/L); } gl.uniform2fv(U.uTan,new Float32Array(out)); })();
+
+function tex(unit,src,mip){ var t=gl.createTexture(); gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  if(mip){ gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    var an=gl.getExtension('EXT_texture_filter_anisotropic'); if(an) gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); }
+  else gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  return t; }
+// phones don't need the full 2560px stitch maps
+function fit(img){ if(Math.max(screen.width,screen.height)>=900) return img;
+  var c=document.createElement('canvas'); c.width=1280; c.height=Math.round(1280*img.height/img.width); c.getContext('2d').drawImage(img,0,0,c.width,c.height); return c; }
+
+/* ---------- state ---------- */
+var st={front:-80,stitch:0,done:0,sw:0}, scalePx=1, pitch=8, raf=0, t0=0, last=0, mode='idle', hi=false;
+var diaA=THREADS.emerald.hex, diaB=THREADS.emerald.hex, pending=null, swT=0;
+var cssW=1, cssH=1, nDpr=1;
+
+function resize(){
+  var r=canvas.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,hi?3:2);
+  if(r.width<2) return;
+  cssW=r.width; cssH=r.height;
+  // while the sock is weaving the photo's own resolution is enough; the embroidery gets every device pixel
+  var w=Math.round(Math.min(r.width*dpr,hi?2200:1122)), h=Math.round(w*1402/1122);
+  if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; gl.viewport(0,0,w,h); }
+  scalePx=1122/w; pitch=Math.min(15,Math.max(7.5,3.6*scalePx*Math.min(dpr,2)));
+  nDpr=Math.min(window.devicePixelRatio||1,2);
+  var nw=Math.round(r.width*nDpr), nh=Math.round(r.height*nDpr);
+  if(ncv.width!==nw||ncv.height!==nh){ ncv.width=nw; ncv.height=nh; }
+}
+function drawGL(time){
+  gl.uniform1f(U.uFront,st.front); gl.uniform1f(U.uTime,time); gl.uniform1f(U.uStitch,st.stitch); gl.uniform1f(U.uDone,st.done); gl.uniform1f(U.uSw,st.sw);
+  gl.uniform3fv(U.uDiaA,lin(diaA)); gl.uniform3fv(U.uDiaB,lin(diaB));
+  var vw=viewNow(); loomText.parentNode.style.setProperty('--pk',view.k.toFixed(3)); gl.uniform3f(U.uView,vw.x,vw.y,vw.z); gl.uniform1f(U.uGlow,glow); gl.uniform1f(U.uFar,1-view.k);
+  gl.uniform1f(U.uProg,Math.min(1,Math.max(0,(st.front-F0)/(F1-F0)))); gl.uniform1f(U.uPx,scalePx); gl.uniform1f(U.uP,pitch);
+  gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+}
+function ease(x){ return x<0?0:x>1?1:x*x*(3-2*x); }
+
+/* ---------- the needle path: logo units -> stage pixels ---------- */
+var VB_SC=2560*0.88/951.6, VB_OX=2560*0.06, VB_OY=(1273-407.8*VB_SC)/2;
+var DIA={k:2.4,c0:[921.97,209.66],c:[948.97,206.66]};        // the embroidered diamond is bigger than the drawn one (as in the site's bake)
+// the diamond is sewn border first (once round from its left corner, over the top), then filled row by row, back and forth;
+// this mirrors the stitch order baked into emb-m.webp
+function diamondPoint(t){
+  var R=25.59*DIA.k, f=Math.min(1,Math.max(0,(t-D.tScript)/(1-D.tScript)/.98)), cx=DIA.c[0], cy=DIA.c[1];
+  if(f<.36){ var phi=f/.36*2*Math.PI-Math.PI, dx=Math.cos(phi), dy=Math.sin(phi), q=.932*R/(Math.abs(dx)+Math.abs(dy)); return {x:cx+dx*q,y:cy+dy*q}; }
+  var ANG=-64*Math.PI/180, fx=Math.cos(ANG), fy=Math.sin(ANG), RSv=9/VB_SC, rows=Math.ceil(1.8*R/RSv), g=(f-.36)/.64*rows, ri=Math.min(rows-1,Math.floor(g)), a=g-ri;
+  if(ri%2===1) a=1-a;
+  var A=-.9*R+(ri+.5)*RSv, al=-R+2*R*a, Rin=.86*R, lo=1e9, hi=-1e9;
+  for(var i=0;i<=40;i++){ var s=-R+2*R*i/40, x=fx*s-fy*A, y=fy*s+fx*A; if(Math.abs(x)+Math.abs(y)<=Rin){ if(s<lo) lo=s; if(s>hi) hi=s; } }
+  if(lo>hi){ lo=hi=0; } al=Math.min(hi,Math.max(lo,al));
+  return {x:cx+fx*al-fy*A,y:cy+fy*al+fx*A};
+}
+function penAt(t){
+  if(t>D.tScript) return diamondPoint(t);
+  var P=D.pen; if(t<=P[0][2]) return {x:P[0][0],y:P[0][1]};
+  var lo=0,hiI=P.length-1; while(hiI-lo>1){ var mI=(lo+hiI)>>1; if(P[mI][2]<=t) lo=mI; else hiI=mI; }
+  var a=P[lo],b=P[hiI],k=b[2]>a[2]?Math.min(1,Math.max(0,(t-a[2])/(b[2]-a[2]))):1;
+  var x=a[0]+(b[0]-a[0])*k,y=a[1]+(b[1]-a[1])*k;
+  return {x:x,y:y};
+}
+function toStage(v){ var ex=VB_OX+v.x*VB_SC, ey=VB_OY+v.y*VB_SC, m=D.e2p, s=cssW/1122;
+  var ix=m[0][0]*ex+m[0][1]*ey+m[0][2], iy=m[1][0]*ex+m[1][1]*ey+m[1][2], v=viewNow();
+  return {x:(v.x+(ix-FOCUS[0])*v.z)*s, y:(v.y+(iy-FOCUS[1])*v.z)*s}; }
+
+/* ---------- needle and thread (the same rope as the site's loading signature) ---------- */
+var N=11,SEG=7,NEEDLE=30;
+var px=new Float32Array(N),py=new Float32Array(N),ox=new Float32Array(N),oy=new Float32Array(N);
+var tipX=0,tipY=0,nAlpha=0,nAlphaT=0,col={r:18,g:18,b:20},colT=INK,roped=false;
+function ropeScale(){ return Math.min(1.25,Math.max(0.62,cssW/560))*(1+.55*view.k); }
+function placeRope(x,y){ var k=ropeScale(); for(var i=0;i<N;i++){ px[i]=ox[i]=x+i*2*k; py[i]=oy[i]=y-NEEDLE*k-i*SEG*k*0.2; } tipX=x; tipY=y; roped=true; }
+var mach={lift:0,t:0};
+function machineThread(dt){   // no slack: the thread runs from the needle's eye up out of frame, humming
+  var k=ropeScale(), ux=-.2, uy=.98, lift=mach.lift*k, tx=tipX-ux*lift, ty=tipY-uy*lift;
+  var ex=tx-ux*NEEDLE*k, ey=ty-uy*NEEDLE*k, ax=tipX*.6+cssW*.5*.4+cssW*.12, ay=-40, hum=Math.sin(mach.t*70)*2.2*k*(mach.lift>0?1:.2);
+  var cx=(ex+ax)/2+16*k+hum, cy=(ey+ay)/2+10*k;
+  for(var i=0;i<N;i++){ var u=i/(N-1), w=1-u; px[i]=w*w*ex+2*w*u*cx+u*u*ax; py[i]=w*w*ey+2*w*u*cy+u*u*ay; }
+  drawTipX=tx; drawTipY=ty;
+  nAlpha+=(nAlphaT-nAlpha)*(1-Math.exp(-dt*7));
+  var e=1-Math.exp(-dt*10); col.r+=(colT.r-col.r)*e; col.g+=(colT.g-col.g)*e; col.b+=(colT.b-col.b)*e;
+}
+var drawTipX=0,drawTipY=0;
+function stepRope(dt){
+  if(MACHINE){ machineThread(dt); return; }
+  var k=ropeScale(), g=1500*dt*dt*k, damp=0.965, i;
+  for(i=1;i<N;i++){ var vx=(px[i]-ox[i])*damp, vy=(py[i]-oy[i])*damp; ox[i]=px[i]; oy[i]=py[i]; px[i]+=vx; py[i]+=vy+g; }
+  var dx=tipX-px[1],dy=tipY-py[1],dl=Math.hypot(dx,dy)||1;
+  px[0]=tipX-(dx/dl)*NEEDLE*k; py[0]=tipY-(dy/dl)*NEEDLE*k;
+  for(var it=0;it<12;it++) for(i=0;i<N-1;i++){
+    var ax=px[i+1]-px[i],ay=py[i+1]-py[i],d=Math.hypot(ax,ay)||1e-4,diff=(d-SEG*k)/d;
+    if(i===0){ px[1]-=ax*diff; py[1]-=ay*diff; } else { px[i]+=ax*diff*.5; py[i]+=ay*diff*.5; px[i+1]-=ax*diff*.5; py[i+1]-=ay*diff*.5; }
+  }
+  var e=1-Math.exp(-dt*10);
+  nAlpha+=(nAlphaT-nAlpha)*(1-Math.exp(-dt*7));
+  col.r+=(colT.r-col.r)*e; col.g+=(colT.g-col.g)*e; col.b+=(colT.b-col.b)*e;
+  drawTipX=tipX; drawTipY=tipY;
+}
+function rgba(c,a,lift){ lift=lift||0; return 'rgba('+Math.round(c.r+(255-c.r)*lift)+','+Math.round(c.g+(255-c.g)*lift)+','+Math.round(c.b+(255-c.b)*lift)+','+a+')'; }
+function tracePath(c){ c.beginPath(); c.moveTo(px[0],py[0]); for(var i=1;i<N-1;i++){ c.quadraticCurveTo(px[i],py[i],(px[i]+px[i+1])/2,(py[i]+py[i+1])/2); } c.lineTo(px[N-1],py[N-1]); }
+function drawNeedle(){
+  var c=nctx,k=ropeScale();
+  c.setTransform(nDpr,0,0,nDpr,0,0); c.clearRect(0,0,cssW,cssH);
+  if(nAlpha<0.01||!roped) return;
+  c.globalAlpha=nAlpha; c.lineCap='round'; c.lineJoin='round';
+  c.save(); c.translate(1.2*k,2.2*k); tracePath(c); c.strokeStyle='rgba(0,0,0,0.14)'; c.lineWidth=3.2*k; c.stroke(); c.restore();
+  tracePath(c); c.strokeStyle=rgba(col,1); c.lineWidth=2.6*k; c.stroke();
+  c.save(); c.translate(-.5*k,-.6*k); tracePath(c); c.setLineDash([2.6*k,3.4*k]); c.strokeStyle=rgba(col,.55,.32); c.lineWidth=1.0*k; c.stroke(); c.restore(); c.setLineDash([]);
+  var ex=px[N-1],ey=py[N-1],tx=ex-px[N-2],ty=ey-py[N-2],tl=Math.hypot(tx,ty)||1;
+  c.strokeStyle=rgba(col,.7); c.lineWidth=.8*k;
+  [-.5,.15,.6].forEach(function(a){ var cs=Math.cos(a),sn=Math.sin(a); c.beginPath(); c.moveTo(ex,ey); c.lineTo(ex+(tx*cs-ty*sn)/tl*5*k,ey+(tx*sn+ty*cs)/tl*5*k); c.stroke(); });
+  // the needle, tip on the stitch
+  var nx=drawTipX-px[0],ny=drawTipY-py[0],nl=Math.hypot(nx,ny)||1,ux=nx/nl,uy=ny/nl,vx=-uy,vy=ux,w=2.3*k;
+  // where the tip meets the cloth
+  c.fillStyle='rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(tipX+.6*k,tipY+1.2*k,2.6*k,1.3*k,0,0,Math.PI*2); c.fill();
+  var grd=c.createLinearGradient(px[0]+vx*2*k,py[0]+vy*2*k,px[0]-vx*2*k,py[0]-vy*2*k);
+  grd.addColorStop(0,'#f4f5f8'); grd.addColorStop(.5,'#a9adb8'); grd.addColorStop(1,'#5d616c');
+  c.fillStyle=grd; c.beginPath(); c.moveTo(drawTipX,drawTipY);
+  c.lineTo(px[0]+vx*w+ux*5*k,py[0]+vy*w+uy*5*k);
+  c.quadraticCurveTo(px[0]-ux*2.5*k,py[0]-uy*2.5*k,px[0]-vx*w+ux*5*k,py[0]-vy*w+uy*5*k);
+  c.closePath(); c.fill(); c.strokeStyle='rgba(40,42,50,.6)'; c.lineWidth=.6*k; c.stroke();
+  c.fillStyle='rgba(20,22,28,.85)'; c.beginPath(); c.ellipse(px[0]+ux*4.4*k,py[0]+uy*4.4*k,2.6*k,.8*k,Math.atan2(uy,ux),0,Math.PI*2); c.fill();
+  c.globalAlpha=1;
+}
+// the needle flies in from, and leaves to, a point up and to the right of the logo
+function awayFrom(p){ return {x:p.x+cssW*.2,y:p.y-cssW*.26}; }
+function lead(p,k){ var a=awayFrom(p); k=ease(k); tipX=a.x+(p.x-a.x)*k; tipY=a.y+(p.y-a.y)*k; }
+
+// pace: the word, a short carry to the diamond while the thread changes colour, then the diamond at its own slower pace
+function pace(e){ var te=e*EMB_LEN; return te<S_DUR?D.tScript*te/S_DUR:(te<S_DUR+GAP?D.tScript:D.tScript+(1-D.tScript)*Math.min(1,(te-S_DUR-GAP)/D_DUR)); }
+function travel(e){ var te=e*EMB_LEN; if(te<S_DUR||te>=S_DUR+GAP) return null;
+  var k=ease((te-S_DUR)/GAP),a=penAt(D.tScript),b=diamondPoint(D.tScript+.0005); mach.lift=13*Math.sin(Math.PI*k);
+  return toStage({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k}); }
+// where the needle's tip is at pen time pe: the hand follows the pen; the machine punches side to side across the stroke
+function stitchPoint(pe,ts){
+  if(!MACHINE) return toStage(penAt(pe));
+  var a=penAt(Math.max(0,pe-.0015)),b=penAt(Math.min(1,pe+.0015)),dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy)||1,n=Math.floor(ts*RATE),side=n%2?1:-1,c=penAt(pe);
+  mach.t=ts; mach.lift=11*Math.abs(Math.sin(Math.PI*RATE*ts));
+  return toStage({x:c.x-dy/l*6.5*side,y:c.y+dx/l*6.5*side});
+}
+
+/* ---------- timeline ---------- */
+var WEAVE=5.6, F0=-90, F1=S_END+DM+DD+190;
+var DONE_AT=5.4, ZIN_AT=5.7, ZIN=1.2, EMB_AT=7.1, S_DUR=MACHINE?4.6:5.6, GAP=.6, D_DUR=MACHINE?3.6:4.4, EMB_LEN=S_DUR+GAP+D_DUR, IN=0.8, OUT=0.9, ZOUT_AT=EMB_AT+EMB_LEN+0.6, ZOUT=1.4, END=ZOUT_AT+ZOUT;
+var RATE=17;   // machine punches a second
+var SW_LEN=D_DUR, swT0=0;
+function rowsTotal(){ return Math.round(S_END/pitch); }
+function setHi(v){ if(hi!==v){ hi=v; resize(); } }
+function frame(now){
+  raf=0; var dt=Math.min(0.05,Math.max(0,(now-last)/1000)); last=now;
+  var t=(now-t0)/1000, again=false;
+  if(mode==='weave'){
+    var k=Math.min(1,Math.max(0,(t-0.25)/WEAVE)); k=k*.82+.18*ease(k);
+    st.front=F0+(F1-F0)*k;
+    st.done=ease((t-DONE_AT)/0.4);
+    view.k=ease((t-ZIN_AT)/ZIN)*(1-ease((t-ZOUT_AT)/ZOUT));
+    if(st.done>=1) setHi(true);
+    var e=(t-EMB_AT)/EMB_LEN;
+    st.stitch=e<=0?0:e>=1?1.02:pace(e);
+    var row=Math.min(rowsTotal(),Math.max(0,Math.round(st.front/pitch)));
+    if(t<ZIN_AT){ loomText.textContent='Weaving row '+row+' of '+rowsTotal(); bar.style.setProperty('--p',(row/rowsTotal()).toFixed(3)); }
+    else { loomText.textContent='Embroidering the signature'; bar.style.setProperty('--p',Math.max(0,Math.min(1,e)).toFixed(3)); }
+    // the needle: flies in, follows the pen, flies off
+    glow=(e>0&&e<1)?(MACHINE?.4:0):0; if(!(e>0&&e<1)) mach.lift=0;
+    if(t>=EMB_AT-IN&&t<END){
+      var pe=pace(Math.max(0,Math.min(1,e))), sp=toStage(penAt(pe));
+      if(!roped||nAlphaT===0&&nAlpha<.02){ var a0=awayFrom(sp); placeRope(a0.x,a0.y); }
+      colT=pe>=D.tScript?rgb(diaB):INK;
+      if(t<EMB_AT){ lead(sp,(t-(EMB_AT-IN))/IN); nAlphaT=1; }
+      else if(e<1){ var ms=travel(e)||stitchPoint(pe,(t-EMB_AT)); tipX=ms.x; tipY=ms.y; nAlphaT=1; }
+      else { lead(sp,1-(t-EMB_AT-EMB_LEN)/OUT); nAlphaT=(t-EMB_AT-EMB_LEN)<OUT*.45?1:0; }
+    }
+    if(t<END) again=true; else { mode='idle'; nAlphaT=0; diaA=diaB; loomText.textContent='Finished'; bar.style.setProperty('--p','1'); }
+  }
+  if(mode==='idle'&&pending){ mode='switch'; swT0=now-(view.k>.5?800:0); diaB=THREADS[pending].hex; st.sw=0; loomText.textContent='Restitching the diamond'; }
+  if(mode==='switch'){
+    var q=(now-swT0)/1000, s=(q-0.8)/SW_LEN, ps=D.tScript+(1-D.tScript)*Math.max(0,Math.min(1,s)), sp2=toStage(penAt(Math.max(ps,D.tScript+.0005)));
+    st.sw=s<=0?0:s>=1?1.02:ps;
+    view.k=ease(q/0.8)*(1-ease((q-0.8-SW_LEN-0.4)/1.0)); glow=(s>0&&s<1)?(MACHINE?.4:0):0; if(!(s>0&&s<1)) mach.lift=0;
+    colT=rgb(diaB);
+    if(!roped||nAlphaT===0&&nAlpha<.02){ var a1=awayFrom(sp2); placeRope(a1.x,a1.y); }
+    if(q<0.8){ lead(sp2,(q-0.3)/0.5); nAlphaT=q>0.3?1:0; }
+    else if(s<1){ var ms2=stitchPoint(Math.max(ps,D.tScript+.0005),q-0.8); tipX=ms2.x; tipY=ms2.y; nAlphaT=1; }
+    else { lead(sp2,1-(s-1)*SW_LEN/0.6); nAlphaT=(s-1)*SW_LEN<0.25?1:0; }
+    if((s-1)*SW_LEN<1.45) again=true;
+    else { diaA=diaB; st.sw=0; current=pending; pending=null; mode='idle'; nAlphaT=0; view.k=0; loomText.textContent='Finished'; }
+  }
+  stepRope(dt);
+  if(nAlpha>0.01||nAlphaT>0) again=true;
+  drawGL(now/1000); drawNeedle();
+  if(again) raf=requestAnimationFrame(frame);
+}
+function kick(){ if(!raf){ last=performance.now(); raf=requestAnimationFrame(frame); } }
+function play(){
+  if(reduce){ st.front=F1; st.stitch=1.02; st.done=1; mode='idle'; hi=true; resize(); bar.style.setProperty('--p','1'); loomText.textContent='Finished'; kick(); return; }
+  hi=false; resize();
+  t0=performance.now(); mode='weave'; st.done=0; st.stitch=0; st.sw=0; view.k=0; glow=0; nAlphaT=0; nAlpha=0; roped=false; kick();
+}
+function choose(k){
+  setPressed(k);
+  if(k===current&&!pending) return;
+  if(reduce||mode==='weave'){ if(mode==='weave'&&st.stitch>D.tScript){ diaA=diaB; } diaA=diaB=THREADS[k].hex; current=k; pending=null; kick(); return; }
+  if(mode==='switch'){ diaA=diaB; st.sw=0; current=pending; mode='idle'; }
+  pending=k; kick();
+}
+
+Promise.all([loadImg('/hero-demo-13/sock.webp'),loadImg('/hero-demo-13/mask.png'),loadImg('/hero-demo-13/blank.png'),
+  loadImg('/hero-demo-13/emb-m.webp'),loadImg('/hero-demo-13/emb-n.webp'),loadImg('/hero-demo-13/emb-d.webp'),loadImg('/hero-demo-13/emb-far-n.webp'),loadImg('/hero-demo-13/emb-far-d.webp')]).then(function(im){
+  tex(0,im[0]); tex(1,im[1]); tex(2,im[2]); tex(3,fit(im[3]),true); tex(4,fit(im[4]),true); tex(5,fit(im[5]),true); tex(6,im[6],true); tex(7,im[7],true);
+  gl.uniform1i(U.uA,0); gl.uniform1i(U.uMask,1); gl.uniform1i(U.uBlank,2); gl.uniform1i(U.uEmbM,3); gl.uniform1i(U.uEmbN,4); gl.uniform1i(U.uEmbD,5); gl.uniform1i(U.uEmbFN,6); gl.uniform1i(U.uEmbFD,7);
+  resize(); play();
+  if('ResizeObserver' in window) new ResizeObserver(function(){ resize(); kick(); }).observe(canvas);
+  document.querySelectorAll('.sw').forEach(function(b){ b.addEventListener('click',function(){ choose(b.dataset.k); }); });
+  document.getElementById('replay').addEventListener('click',function(){ if(pending){ diaA=diaB=THREADS[pending].hex; current=pending; pending=null; } else { diaA=diaB; } play(); });
+}).catch(function(err){ console.error(err); fallback(); wireStatic(); });
+
+canvas.addEventListener('webglcontextlost',function(e){ e.preventDefault(); fallback(); });
+document.getElementById('cta').addEventListener('click',function(e){ e.preventDefault(); });
+
+// gentle tilt toward the pointer
+if(!reduce && window.matchMedia('(hover:hover)').matches){
+  stage.addEventListener('pointermove',function(e){ var r=stage.getBoundingClientRect();
+    tilt.style.setProperty('--ry',(((e.clientX-r.left)/r.width-.5)*9).toFixed(2)+'deg');
+    tilt.style.setProperty('--rx',((.5-(e.clientY-r.top)/r.height)*6).toFixed(2)+'deg'); });
+  stage.addEventListener('pointerleave',function(){ tilt.style.setProperty('--ry','0deg'); tilt.style.setProperty('--rx','0deg'); });
+}
+})();
+</script>
+
+</body>
+</html>

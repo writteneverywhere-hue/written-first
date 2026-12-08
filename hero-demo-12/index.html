@@ -115,16 +115,20 @@ h1 em{font-style:italic;color:var(--emerald)}
 .lens{justify-self:center;width:min(62svh,35vw,38rem);aspect-ratio:1;position:relative;cursor:grab;touch-action:pan-y}
 .lens:active{cursor:grabbing}
 .lens::after{content:"";position:absolute;left:8%;right:8%;bottom:-9%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(40,30,70,.2),rgba(40,30,70,0));pointer-events:none}
-.loupe,.loupe-hi{position:absolute;left:calc(50% - 2.8rem);top:50%;width:min(52svh,31vw,31rem);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) scale(.001);opacity:0;pointer-events:none;will-change:transform}
+.loupe,.loupe-hi{position:absolute;left:calc(50% - .9rem);top:50%;width:min(52svh,31vw,31rem);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) scale(.001);opacity:0;pointer-events:none;will-change:transform}
 .loupe{z-index:0;background:radial-gradient(circle at 36% 30%,#fffffe,#e9e6f1 70%,#dcd8e8)}
-/* the circle is a thick disc of clear glass. Nothing inside the circle changes: the glass is a border around it (glass-ring.webp?v=3):
-   a bevel that mirrors the knit, a clear rim with fine bright lines, and the soft shadow under the disc */
+/* the circle is a bubble: no border and no frame. The picture runs right to the edge; all that marks the bubble is a hair-thin
+   bright edge, a soft glow just inside it, a faint shade at the bottom, and two glints of reflected light */
+.loupe{box-shadow:0 30px 46px -28px rgba(40,30,70,.26),0 8px 18px -12px rgba(40,30,70,.12)}
 .loupe-hi::before,.loupe-hi::after{content:none}
-.glare,.miniglass{background:url(/hero-demo-12/glass-ring.webp?v=3) center/100% 100% no-repeat;pointer-events:none}
-.glare{position:absolute;inset:-21.43%}
-/* the ring on the sock is the same glass, small; the sock shows through unchanged */
+.glare,.miniglass{pointer-events:none;border-radius:50%}
+.glare{position:absolute;inset:0;background:radial-gradient(closest-side,rgba(255,255,255,0) 95%,rgba(255,255,255,.3) 100%);box-shadow:inset 0 0 0 .8px rgba(255,255,255,.7),inset 0 0 7px 1px rgba(255,255,255,.3),inset 6px 8px 14px -11px rgba(255,255,255,.9),inset -5px -8px 14px -11px rgba(60,60,110,.22)}
+.glare::before,.miniglass::before{content:"";position:absolute;inset:1.6%;border-radius:50%;background:conic-gradient(from 270deg,transparent 0 20deg,rgba(255,255,255,.9) 42deg,rgba(255,255,255,.9) 50deg,transparent 72deg,transparent 360deg);-webkit-mask:radial-gradient(closest-side,transparent 95%,#000 96.5%,#000 98%,transparent 99.6%);mask:radial-gradient(closest-side,transparent 95%,#000 96.5%,#000 98%,transparent 99.6%);filter:blur(.9px)}
+.glare::after,.miniglass::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 200deg,rgba(150,190,255,.55),rgba(255,170,220,.45) 70deg,rgba(255,255,255,.1) 130deg,rgba(150,235,215,.45) 200deg,rgba(190,170,255,.5) 280deg,rgba(150,190,255,.55) 360deg);-webkit-mask:radial-gradient(closest-side,transparent 95.5%,#000 99%,#000 100%);mask:radial-gradient(closest-side,transparent 95.5%,#000 99%,#000 100%);filter:blur(.7px);opacity:.7}
+/* the ring on the sock is the same bubble, small; the sock shows through unchanged */
 #storyLink circle{stroke:transparent!important;fill:none!important}
-.miniglass{position:absolute;left:0;top:0;transform:translate(-50%,-50%);opacity:0}
+.miniglass{position:absolute;left:0;top:0;transform:translate(-50%,-50%);opacity:0;background:radial-gradient(closest-side,rgba(255,255,255,0) 90%,rgba(255,255,255,.35) 100%);box-shadow:inset 0 0 0 .7px rgba(255,255,255,.9),inset 0 0 4px .5px rgba(255,255,255,.4),inset -2px -4px 6px -5px rgba(60,60,110,.35),0 6px 10px -6px rgba(40,30,70,.34),0 1px 3px -1px rgba(40,30,70,.14)}
+.miniglass::before,.miniglass::after{filter:blur(.5px)}
 .story.no-gl .miniglass{display:none}
 #storyLink path{stroke:rgba(120,110,160,.75)!important}
 .loupe-hi{z-index:3}
@@ -161,7 +165,7 @@ h1 em{font-style:italic;color:var(--emerald)}
  .story__stage{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);grid-template-rows:auto auto;align-content:center;align-items:center;gap:1.25rem 0;padding:1rem max(1.25rem,calc(50% - 15rem)) 1.25rem}
  .story__sock{grid-column:1;grid-row:1;height:min(31svh,17rem);justify-self:start;margin-left:-2.6rem}
  .lens{grid-column:2;grid-row:1;justify-self:end;width:min(62vw,34svh)}
- .loupe,.loupe-hi{width:min(51vw,32svh);left:calc(100% - min(51vw,32svh)/2 - .45rem)}
+ .loupe,.loupe-hi{width:min(53vw,33svh);left:calc(100% - min(53vw,33svh)/2)}
  .story__copy{grid-column:1/-1;grid-row:2;justify-self:start;width:100%;min-height:17.5rem}
  .chap{justify-content:flex-start;gap:.8rem}
  .chap__h{font-size:clamp(2.1rem,9.5vw,2.8rem)}
@@ -195,7 +199,7 @@ h1 em{font-style:italic;color:var(--emerald)}
     <ol class="story__rail" aria-hidden="true"><i></i><i></i></ol>
   </div>
 </section>
-<script type="module" src="/hero-demo-12/story.js?v=glass9"></script>
+<script type="module" src="/hero-demo-12/story.js?v=bubble2"></script>
 
 
 <script id="vs" type="x-shader/x-vertex">#version 300 es
