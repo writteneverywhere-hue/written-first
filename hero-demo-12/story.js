@@ -12,7 +12,7 @@ const root = document.getElementById('story'), stage = document.getElementById('
 const lens = document.getElementById('lens'), cv = document.getElementById('lensGL');
 const loupe = document.getElementById('loupe'), loupeHi = document.getElementById('loupeHi');   // the round magnifier the rib step is shown in
 const photo = document.getElementById('storySock'), svg = document.getElementById('storyLink');
-const ring = svg.querySelector('circle'), link = svg.querySelector('path');
+const ring = svg.querySelector('circle'), link = svg.querySelector('path'), mini = document.getElementById('miniGlass');
 const chaps = [...root.querySelectorAll('.chap')], dots = [...root.querySelectorAll('.story__rail i')];
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse = window.matchMedia('(pointer: coarse)').matches;
@@ -194,11 +194,12 @@ function init() {
     spot.on += ((step >= 0 ? 1 : 0) - spot.on) * k;
     const rr = Math.max(14, p.width * lerp(0.075, 0.112, lk2));   // at the logo the ring is big enough to hold the whole of it, diamond included
     ring.setAttribute('cx', spot.x.toFixed(1)); ring.setAttribute('cy', spot.y.toFixed(1)); ring.setAttribute('r', Math.max(0, rr * (0.6 + 0.4 * spot.on)).toFixed(1));
+    mini.style.left = spot.x.toFixed(1) + 'px'; mini.style.top = spot.y.toFixed(1) + 'px'; mini.style.width = mini.style.height = (2 * Math.max(0, rr * (0.6 + 0.4 * spot.on))).toFixed(1) + 'px';
     const inL = step === 1, cx = l.left - s.left + (inL ? loupe.offsetLeft : l.width / 2), cy = l.top - s.top + (inL ? loupe.offsetTop : l.height / 2), dx = cx - spot.x, dy = cy - spot.y, L = Math.hypot(dx, dy) || 1;
     const ax = spot.x + dx / L * rr, ay = spot.y + dy / L * rr, er = inL ? loupe.offsetWidth / 2 + 14 : l.width * 0.4, bx = cx - dx / L * er, by = cy - dy / L * er;
     const sag = Math.min(60, L * 0.12);
     link.setAttribute('d', `M${ax.toFixed(1)} ${ay.toFixed(1)} Q${((ax + bx) / 2).toFixed(1)} ${((ay + by) / 2 + sag).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`);
-    svg.style.opacity = (spot.on * clamp(lensK * 1.4)).toFixed(3);
+    svg.style.opacity = mini.style.opacity = (spot.on * clamp(lensK * 1.4)).toFixed(3);
     link.style.stroke = ring.style.stroke = threadColour();
   }
 

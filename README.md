@@ -58,7 +58,7 @@ The thread wears the colour of what it stitches: black while it writes the word 
 
 `hero-demo-12/` is `hero-demo-11/` with the logo written by the laser: the magnifier first shows the same knit with the logo removed (`knit-blank.webp`), and the logo layer (`knit-ink.webp`) is uncovered only where the laser has passed, then held, faded and written again. The light is platinum silver (the colour chosen on `hero-demo-13/`) and leaves a soft glow of that colour behind the black logo.
 
-`hero-demo-13/` shows only the logo-writing section from `hero-demo-12/` as a small standalone page (no three.js): sock, magnifier, the light writing the logo. The light and a soft glow left behind the black logo cycle through the glow colours (ice blue, platinum silver, midnight purple, champagne gold, then four reds: laser red, scarlet, crimson, ruby, and black), one per pass; the swatches choose one directly.
+Both circles on `hero-demo-12/` are drawn as glass: the big magnifier has a see-through bevelled rim with glints and a sheen on its face, and the ring on the sock is the same lens, small (`.miniglass`).
 
 `dev/` holds a debug page and is excluded from deploys (`.vercelignore`).
 
