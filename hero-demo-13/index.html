@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Written — The Crew Sock</title>
+<title>Written — Your faith is WRITTEN</title>
 <meta name="description" content="The Written crew sock: combed cotton, cushioned sole, signature stitched in. Free UK delivery over £30.">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -201,7 +201,7 @@ h1 em{font-style:italic;color:var(--emerald)}
     <ol class="story__rail" aria-hidden="true"><i></i><i></i></ol>
   </div>
 </section>
-<script type="module" src="/hero-demo-13/story.js?v=home2"></script>
+<script type="module" src="/hero-demo-13/story.js?v=home3"></script>
 <style>
 /* ---------- the rest of the homepage: plain, fast sections where people decide and buy ---------- */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;font-weight:600;font-size:1rem;line-height:1;padding:.95rem 1.5rem;border-radius:999px;border:1.5px solid var(--emerald);cursor:pointer;text-decoration:none;transition:transform .2s,background .2s,color .2s;white-space:nowrap}
@@ -270,6 +270,7 @@ h1 em{font-style:italic;color:var(--emerald)}
 .chip small{display:block;color:var(--muted);font-weight:400;font-size:.8125rem}
 .chip[aria-pressed="true"]{border-color:var(--ink);background:#fff;box-shadow:0 0 0 1px var(--ink)}
 .chip--pack{flex:1 1 8.5rem;position:relative}.chip--pack i{position:absolute;top:-.6rem;right:.6rem;font-style:normal;font-size:.7rem;font-weight:600;background:var(--emerald);color:#fff;padding:.12rem .5rem;border-radius:999px}
+.chip--sock{display:inline-flex;align-items:center;gap:.6rem;padding:.6rem 1.1rem .6rem .7rem;border-radius:999px}.chip--sock i{width:1.5rem;height:1.5rem;border-radius:50%;border:1px solid var(--line);flex:none}
 .dsw{width:2.75rem;height:2.75rem;border-radius:50%;border:1px solid var(--line);background:var(--paper);cursor:pointer;padding:0;display:grid;place-items:center}
 .dsw::before{content:"";width:.95rem;height:.95rem;background:var(--c);transform:rotate(45deg) skew(-6deg,-6deg)}
 .dsw[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
@@ -301,7 +302,7 @@ h1 em{font-style:italic;color:var(--emerald)}
 .faq details p{margin:0 0 1.2rem;color:var(--muted);max-width:40rem}
 /* last call + footer */
 .last{text-align:center;background:var(--ink);color:#fff}
-.last .h2{font-size:clamp(3rem,8vw,6.5rem)}.last .h2 em{color:#5fd0a4}.last .sub{color:rgba(255,255,255,.7);margin:0 auto 2rem}
+.last .h2{font-size:clamp(3rem,8vw,6.5rem)}.last .h2 em{color:#5fd0a4;font-style:normal;letter-spacing:.02em}.last .sub{color:rgba(255,255,255,.7);margin:0 auto 2rem}
 .last .buy{justify-content:center}.last .btn--line{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}.last .btn--line:hover{background:rgba(255,255,255,.1)}
 .last__logo{width:min(70%,22rem);margin:0 auto 2rem;display:block;filter:invert(1)}
 .foot{background:var(--ink);color:rgba(255,255,255,.72);padding:0 clamp(1.25rem,6vw,6rem) 2.5rem;font-size:.95rem}
@@ -369,26 +370,12 @@ dialog.guide{border:0;border-radius:1.2rem;padding:1.6rem;max-width:min(32rem,ca
     </div>
   </section>
 
-  <section class="sec" id="look" aria-labelledby="look-h">
-    <div class="wrap">
-      <div class="head"><div><p class="kick rv">Up close</p><h2 class="h2 rv" id="look-h">Looks right <em>with everything.</em></h2><p class="sub rv">White, ribbed, one small signature. It works with trainers, boots and loafers alike.</p></div>
-        <div class="buy rv"><button class="btn btn--line" type="button" data-buy="add">Add to cart</button><button class="btn btn--fill" type="button" data-buy="now">Buy now</button></div></div>
-      <div class="gal rv">
-        <figure class="g1"><img src="/assets/img/socks/flat-white-emerald.webp" alt="Three pairs of white Written socks laid flat" loading="lazy" data-gal="flat"><figcaption>The three-pair pack</figcaption></figure>
-        <figure class="g2"><img src="/assets/img/socks/emb-white-emerald.webp" alt="Close-up of the Written signature and diamond" loading="lazy" data-gal="emb"><figcaption>The signature</figcaption></figure>
-        <figure class="g3 ph">On-foot photo<br>with trainers<br>(to come)</figure>
-        <figure class="g4 ph">On-foot photo<br>with loafers<br>(to come)</figure>
-        <figure class="g5"><img src="/assets/img/socks/full-white-emerald.webp" alt="Written socks, full length" loading="lazy" data-gal="full"><figcaption>Crew length</figcaption></figure>
-      </div>
-    </div>
-  </section>
-
   <section class="sec sec--studio" id="shop" aria-labelledby="shop-h">
     <div class="wrap shop">
       <div class="shop__media rv">
-        <div class="shop__main"><img id="shopImg" src="/assets/img/socks/single-white-emerald.webp" alt="White Written crew sock with emerald diamond" width="873" height="1280"></div>
+        <div class="shop__main"><img id="shopImg" src="/hero-demo-13/shop/single-white-emerald.webp" alt="White Written crew sock with emerald diamond" width="873" height="1280"></div>
         <div class="thumbs" id="thumbs">
-          <button type="button" data-t="single" aria-pressed="true" aria-label="Product view"><img src="/assets/img/socks/single-white-emerald.webp" alt="" loading="lazy"></button>
+          <button type="button" data-t="single" aria-pressed="true" aria-label="Product view"><img src="/hero-demo-13/shop/single-white-emerald.webp" alt="" loading="lazy"></button>
           <button type="button" data-t="flat" aria-pressed="false" aria-label="Flat view"><img src="/assets/img/socks/flat-white-emerald.webp" alt="" loading="lazy"></button>
           <button type="button" data-t="emb" aria-pressed="false" aria-label="Signature close-up"><img src="/assets/img/socks/emb-white-emerald.webp" alt="" loading="lazy"></button>
           <button type="button" data-t="full" aria-pressed="false" aria-label="Full length"><img src="/assets/img/socks/full-white-emerald.webp" alt="" loading="lazy"></button>
@@ -399,13 +386,13 @@ dialog.guide{border:0;border-radius:1.2rem;padding:1.6rem;max-width:min(32rem,ca
         <h2 class="shop__name" id="shop-h">The Written Crew Sock</h2>
         <div class="rate"><span class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span><span>4.8 &middot; <a href="#reviews">214 reviews</a> (sample)</span></div>
         <div class="price"><b id="priceNow">&pound;30.00</b><s id="priceWas">&pound;36.00</s><em id="priceSave">Save &pound;6</em></div>
-        <fieldset class="opt"><legend><span>Diamond: <b id="shopDia">Emerald</b></span></legend>
-          <div class="chips">
-            <button class="dsw" type="button" data-k="emerald" style="--c:#0b6b47" aria-pressed="true" aria-label="Emerald diamond"></button>
-            <button class="dsw" type="button" data-k="blue" style="--c:#2342d4" aria-pressed="false" aria-label="Royal blue diamond"></button>
-            <button class="dsw" type="button" data-k="black" style="--c:#17171a" aria-pressed="false" aria-label="Matte black diamond"></button>
-            <button class="dsw" type="button" data-k="red" style="--c:#b5162f" aria-pressed="false" aria-label="Red diamond"></button>
+        <fieldset class="opt"><legend><span>Sock: <b id="shopSock">White</b></span></legend>
+          <div class="chips" id="socks">
+            <button class="chip chip--sock" type="button" data-sock="white" aria-pressed="true"><i style="background:#fff"></i>White</button>
+            <button class="chip chip--sock" type="button" data-sock="black" aria-pressed="false"><i style="background:#17171a"></i>Black</button>
           </div></fieldset>
+        <fieldset class="opt"><legend><span>Diamond: <b id="shopDia">Emerald</b></span></legend>
+          <div class="chips" id="dias"></div></fieldset>
         <fieldset class="opt"><legend><span>Size: <b id="shopSize">M &middot; UK 6&ndash;8</b></span><button type="button" id="guideOpen">Size guide</button></legend>
           <div class="chips" id="sizes">
             <button class="chip" type="button" data-s="S &middot; UK 3&ndash;5" aria-pressed="false">S<small>UK 3&ndash;5</small></button>
@@ -483,7 +470,7 @@ dialog.guide{border:0;border-radius:1.2rem;padding:1.6rem;max-width:min(32rem,ca
   <section class="sec last" aria-labelledby="last-h">
     <div class="wrap">
       <img class="last__logo rv" src="/assets/logo.svg" alt="Written" width="936" height="408" loading="lazy">
-      <h2 class="h2 rv" id="last-h">Written, <em>on you.</em></h2>
+      <h2 class="h2 rv" id="last-h">Your faith is <em>WRITTEN</em></h2>
       <p class="sub rv">One sock, made properly. From &pound;9 a pair.</p>
       <div class="buy rv"><button class="btn btn--line" type="button" data-buy="add">Add to cart</button><button class="btn btn--fill" type="button" data-buy="now">Buy now</button></div>
     </div>
@@ -495,7 +482,7 @@ dialog.guide{border:0;border-radius:1.2rem;padding:1.6rem;max-width:min(32rem,ca
       <div><h4>Help</h4><ul><li><a href="#delivery">Delivery</a></li><li><a href="#delivery">Returns</a></li><li><a href="#faq">FAQ</a></li><li><a href="#faq">Contact</a></li></ul></div>
       <div><h4>Written</h4><ul><li><a href="#build">How it is made</a></li><li><a href="#">Our story</a></li><li><a href="#">Instagram</a></li><li><a href="#">TikTok</a></li></ul></div>
     </div>
-    <div class="legal"><span>&copy; 2026 Written Ltd. Registered in England and Wales (company number to be added). Prices include VAT.</span><span><a href="#">Terms</a> &middot; <a href="#">Privacy</a> &middot; <a href="#">Cookies</a></span></div>
+    <div class="legal"><span>Your faith is WRITTEN. &copy; 2026 Written Ltd. Registered in England and Wales (company number to be added). Prices include VAT.</span><span><a href="#">Terms</a> &middot; <a href="#">Privacy</a> &middot; <a href="#">Cookies</a></span></div>
   </footer>
 </main>
 
@@ -507,23 +494,29 @@ dialog.guide{border:0;border-radius:1.2rem;padding:1.6rem;max-width:min(32rem,ca
 <script>
 (function(){
   var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
-  var KEYS={emerald:['emerald','Emerald'],blue:['royal-blue','Royal blue'],black:['black','Matte black'],red:['red','Red']};
-  var st={k:'emerald',size:'M · UK 6–8',n:3,p:30,w:36,q:1,view:'single',cart:0};
+  /* each sock colour has its own diamonds: [file name, label, swatch colour, matching hero swatch] */
+  var DIAS={white:[['emerald','Emerald','#0b6b47','emerald'],['royal-blue','Royal blue','#2342d4','blue'],['black','Matte black','#17171a','black'],['red','Red','#b5162f','red']],
+            black:[['classic-white','Classic white','#f4f4f1'],['deep-sapphire','Deep sapphire','#1b2f8f'],['gun-metallic','Gun metallic','#7c7f86'],['red','Red','#b5162f']]};
+  var st={sock:'white',k:'emerald',size:'M · UK 6–8',n:3,p:30,w:36,q:1,view:'single',cart:0};
   var gbp=function(v){return '£'+v.toFixed(2)};
-  function img(t){return '/assets/img/socks/'+t+'-white-'+KEYS[st.k][0]+'.webp'}
+  function dia(){var l=DIAS[st.sock]; for(var i=0;i<l.length;i++) if(l[i][0]===st.k) return l[i]; st.k=l[0][0]; return l[0]}
+  function img(t){return (t==='single'?'/hero-demo-13/shop/':'/assets/img/socks/')+t+'-'+st.sock+'-'+dia()[0]+'.webp'}
+  function dias(){var box=$('#dias'); box.innerHTML=''; DIAS[st.sock].forEach(function(d){var b=document.createElement('button'); b.className='dsw'; b.type='button'; b.dataset.k=d[0]; b.style.setProperty('--c',d[2]); b.setAttribute('aria-label',d[1]+' diamond'); b.addEventListener('click',function(){st.k=d[0]; if(d[3]){var hb=document.getElementById('sw-'+d[3]); if(hb&&hb.getAttribute('aria-pressed')!=='true') hb.click()} paint()}); box.appendChild(b)})}
   function paint(){
     var total=st.p*st.q, was=st.w*st.q;
     $('#priceNow').textContent=gbp(total); $('#priceWas').textContent=gbp(was); $('#priceWas').hidden=was<=total; $('#priceSave').hidden=was<=total; $('#priceSave').textContent='Save £'+(was-total);
-    $('#shopPack').textContent=st.n+(st.n===1?' pair':' pairs'); $('#shopSize').textContent=st.size; $('#shopDia').textContent=KEYS[st.k][1]; $('#qOut').textContent=st.q;
+    $('#shopPack').textContent=st.n+(st.n===1?' pair':' pairs'); $('#shopSize').textContent=st.size; $('#shopDia').textContent=dia()[1]; $('#qOut').textContent=st.q;
     $('#barSub').textContent=st.n+(st.n===1?' pair':' pairs')+' · '+gbp(total);
     var free=total>=30; $('#freeNote').hidden=free; $('#freeGap').textContent=(30-total).toFixed(2); $('#freeNote').parentNode.firstChild.textContent=free?'Free UK delivery on this order':'UK delivery £3.50';
     $('#shopImg').src=img(st.view); $$('#thumbs button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.t===st.view?'true':'false'); $('img',b).src=img(b.dataset.t)});
     $$('[data-gal]').forEach(function(i){i.src=img(i.dataset.gal)});
     $$('.dsw').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.k===st.k?'true':'false')});
+    $('#shopSock').textContent=st.sock==='white'?'White':'Black'; $$('#socks .chip').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.sock===st.sock?'true':'false')}); $('#shopImg').alt=(st.sock==='white'?'White':'Black')+' Written crew sock with '+dia()[1].toLowerCase()+' diamond';
   }
   function press(group,btn){$$('button',group).forEach(function(b){b.setAttribute('aria-pressed',b===btn?'true':'false')})}
-  $$('.dsw').forEach(function(b){b.addEventListener('click',function(){var h=document.getElementById('sw-'+b.dataset.k); if(h) h.click(); st.k=b.dataset.k; paint()})});
-  $$('.sw').forEach(function(b){b.addEventListener('click',function(){ if(KEYS[b.dataset.k]){st.k=b.dataset.k; paint()} })});
+  $$('#socks .chip').forEach(function(b){b.addEventListener('click',function(){ if(st.sock===b.dataset.sock) return; st.sock=b.dataset.sock; st.k=DIAS[st.sock][0][0]; dias(); paint()})});
+  var HERO={emerald:'emerald',blue:'royal-blue',black:'black',red:'red'};
+  $$('.sw').forEach(function(b){b.addEventListener('click',function(){ var k=HERO[b.dataset.k]; if(!k) return; if(st.sock!=='white'){st.sock='white'; st.k=k; dias()} else st.k=k; paint() })});
   $$('#sizes .chip').forEach(function(b){b.addEventListener('click',function(){press($('#sizes'),b); st.size=b.textContent.replace(/UK.*/,'').trim()+' · '+$('small',b).textContent; paint()})});
   $$('#packs .chip').forEach(function(b){b.addEventListener('click',function(){press($('#packs'),b); st.n=+b.dataset.n; st.p=+b.dataset.p; st.w=+b.dataset.w; paint()})});
   $$('#thumbs button').forEach(function(b){b.addEventListener('click',function(){st.view=b.dataset.t; paint()})});
@@ -531,7 +524,7 @@ dialog.guide{border:0;border-radius:1.2rem;padding:1.6rem;max-width:min(32rem,ca
   /* buttons: placeholders until the cart and checkout are planned */
   var toast=$('#toast'),tt; function say(m){toast.textContent=m; toast.classList.add('is-on'); clearTimeout(tt); tt=setTimeout(function(){toast.classList.remove('is-on')},2600)}
   document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-buy]'); if(!b) return; e.preventDefault();
-    if(b.dataset.buy==='add'){st.cart+=st.q; var n=$('#cartN'); n.textContent=st.cart; n.dataset.n=st.cart; say('Added: '+st.q+' × '+st.n+(st.n===1?' pair':' pairs')+', '+KEYS[st.k][1]+', '+st.size.split(' ')[0])}
+    if(b.dataset.buy==='add'){st.cart+=st.q; var n=$('#cartN'); n.textContent=st.cart; n.dataset.n=st.cart; say('Added: '+st.q+' × '+st.n+(st.n===1?' pair':' pairs')+', '+st.sock+' / '+dia()[1].toLowerCase()+', '+st.size.split(' ')[0])}
     else say('Checkout is not connected yet (demo)')});
   $('#cartBtn').addEventListener('click',function(){say(st.cart?('Cart: '+st.cart+' item'+(st.cart>1?'s':'')+' (demo)'):'Your cart is empty')});
   $('#news').addEventListener('submit',function(e){e.preventDefault(); say('Thanks. Sign-up is not connected yet (demo)')});
@@ -549,7 +542,7 @@ dialog.guide{border:0;border-radius:1.2rem;padding:1.6rem;max-width:min(32rem,ca
   function vis(el){var r=el.getBoundingClientRect(); return r.bottom>0&&r.top<innerHeight}
   function tick(){var on=rest.getBoundingClientRect().top<innerHeight*.4&&!vis(shopRow)&&!vis(last)&&!vis($('.foot')); bar.classList.toggle('is-on',on); bar.setAttribute('aria-hidden',on?'false':'true'); $$('button',bar).forEach(function(b){b.tabIndex=on?0:-1})}
   var root=document.documentElement; function snap(){root.style.scrollSnapType=(scrollY>rest.offsetTop-innerHeight*.5)?'none':''}
-  addEventListener('scroll',function(){tick(); snap()},{passive:true}); addEventListener('resize',function(){tick(); snap()}); paint(); tick(); snap();
+  addEventListener('scroll',function(){tick(); snap()},{passive:true}); addEventListener('resize',function(){tick(); snap()}); dias(); paint(); tick(); snap();
 })();
 </script>
 
