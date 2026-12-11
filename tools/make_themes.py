@@ -3,7 +3,9 @@
 Each concept is one index.html; every other file is loaded from /hero-demo-13/.
 The premium pass also rewrites the selling copy: no thresholds, no "save", no badges, no instalments.
 Edit hero-demo-13 or this script and re-run from the repo root:  python3 tools/make_themes.py"""
-import os
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import liquid_glass as LG
 SRC = 'hero-demo-13/index.html'
 XOR = "-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)"
 CHEV = '.btn--fill::after{content:"";width:.46rem;height:.46rem;border-top:1.6px solid;border-right:1.6px solid;transform:rotate(45deg);transition:transform .35s}@media (hover:hover){.btn--fill:hover::after{transform:translateX(4px) rotate(45deg)}}'
@@ -115,7 +117,8 @@ CHEV
 .last,.foot{background:#1c142b}.last .buy{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}.last .btn--fill{background:#f3f0f8;color:#1c142b}.last .btn--line{color:#f3f0f8}.last .btn--line:hover{background:rgba(255,255,255,.12)}
 @media (max-width:820px){.actions .buy,.chap .buy{display:flex}.btn{padding:0 1.1rem}}
 """
-THEMES = [('hero-demo-14', 'Atelier', ATELIER), ('hero-demo-15', 'Chrome', CHROME), ('hero-demo-16', 'Noir', NOIR), ('hero-demo-17', 'Haze', HAZE)]
+THEMES = [('hero-demo-14', 'Atelier', ATELIER), ('hero-demo-15', 'Chrome', CHROME), ('hero-demo-16', 'Noir', NOIR), ('hero-demo-17', 'Haze', HAZE),
+          ('hero-demo-18', 'Liquid glass', CHROME + LG.CSS)]   # 18 = Chrome with the build section replaced by the liquid-glass one
 TICK = ['Combed cotton', 'Knitted in small runs', 'Signature stitched, never printed', 'Complimentary UK delivery', 'Guaranteed for one hundred washes', 'Designed in England']
 COPY = [  # premium wording: nothing about thresholds, savings or instalments
     ('content="The Written crew sock: combed cotton, cushioned sole, signature stitched in. Free UK delivery over £30."', 'content="The Written crew sock: combed cotton, cushioned sole, signature stitched in."'),
@@ -154,6 +157,10 @@ for folder, label, css in THEMES:
     items = ''.join('<span>%s</span>' % t for t in TICK)
     h = h[:i] + '  <div class="tick" aria-label="About Written"><div class="tick__in">%s<span aria-hidden="true" style="display:contents">%s</span></div></div>\n\n' % (items, items) + h[j:]
     for a, b in COPY: h = sub1(h, a, b)
+    if label == 'Liquid glass':
+        i = h.index('  <section class="sec sec--studio" id="build"'); j = h.index('  <section class="sec sec--studio" id="shop"'); h = h[:i] + LG.HTML + h[j:]
+        h = sub1(h, '<div class="toast" id="toast"', '<script>' + LG.JS + '</script>\n<div class="toast" id="toast"')
+        h = sub1(h, "&&!vis($('.foot'));", "&&!vis($('.foot'))&&!vis(document.getElementById('lgBar'));")   # the buy bar steps aside while the glass bar is on screen
     h = sub1(h, "if(b.dataset.buy==='add'){", "if(b.dataset.buy==='add'){ if(!b.classList.contains('is-done')){var lab=b.textContent; b.classList.add('is-done'); b.textContent='Added'; setTimeout(function(){b.classList.remove('is-done'); b.textContent=lab},1500)}")
     h = sub1(h, "  var HERO={emerald:", "  function mark(){var p=document.querySelector('.sw[aria-pressed=\"true\"]'); document.body.dataset.dia=p?p.dataset.k:''} mark(); $$('.sw').forEach(function(b){b.addEventListener('click',function(){setTimeout(mark,0)})});\n  var HERO={emerald:")
     h = sub1(h, '<title>Written — Your faith is WRITTEN</title>', '<title>Written — Your faith is WRITTEN (%s)</title>' % label)
