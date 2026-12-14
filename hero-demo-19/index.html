@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Written: six ways to weave the sock</title>
+<title>Written: nine ways to weave the sock</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -68,21 +68,24 @@ h1 em{font-style:italic;color:var(--emerald)}
 .chip:hover{border-color:var(--ink)}
 .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
 .chip[aria-pressed="true"] i{color:#fff}
+.chip:nth-child(n+7){border-style:dashed}
+.chips{grid-template-columns:1fr 1fr 1fr}
 .about{margin:0;color:var(--muted);min-height:3em;max-width:27rem}
 .note{font-size:.8125rem;color:var(--muted);max-width:17rem}
 @media (max-width:820px){
  .stage{width:min(100%,46vh)!important;margin-bottom:1.4rem!important}
  .hero h1,.hero .lede,.hero .eyebrow{display:none}
  .copy{gap:.7rem!important;width:100%}
- .chip{padding:.55rem .65rem;font-size:.9rem}
+ .chip{padding:.5rem .5rem;font-size:.8rem;gap:.4rem}
+ .chip i{font-size:1.05rem}
  .about{font-size:.9rem;min-height:2.9em}
 }
 </style>
 <section class="hero" aria-labelledby="hero-title">
   <div class="copy">
     <p class="eyebrow"><i aria-hidden="true"></i>Written &middot; Weaving styles</p>
-    <h1 id="hero-title">Six ways to <em>weave</em> it.</h1>
-    <p class="lede">The same sock, woven from nothing, in six different styles. Tap one to watch it.</p>
+    <h1 id="hero-title">Nine ways to <em>weave</em> it.</h1>
+    <p class="lede">The same sock, woven from nothing, in nine styles. 7 to 9 are the new ones: thick yarn, a needle, a shuttle. Tap one to watch it.</p>
     <div class="chips" role="group" aria-label="Weaving style">
         <button class="chip" type="button" aria-pressed="true" data-about="The weave as it is on the site today: loose threads drift in and tighten."><i>1</i>Original</button>
         <button class="chip" type="button" aria-pressed="false" data-about="Same idea, tightened: straight, fine threads and a clean edge that closes fast."><i>2</i>Crisp loom</button>
@@ -90,6 +93,9 @@ h1 em{font-style:italic;color:var(--emerald)}
         <button class="chip" type="button" aria-pressed="false" data-about="Knitted the way a sock really is: row after row of small V stitches."><i>4</i>Knit rows</button>
         <button class="chip" type="button" aria-pressed="false" data-about="Two sets of threads wind across each other and close into cloth."><i>5</i>Cross-wound</button>
         <button class="chip" type="button" aria-pressed="false" data-about="The sock arrives one stitch at a time, row by row."><i>6</i>Stitch by stitch</button>
+        <button class="chip" type="button" aria-pressed="false" data-about="A single thick yarn runs in from off stage and lays the sock down row by row."><i>7</i>One thread</button>
+        <button class="chip" type="button" aria-pressed="false" data-about="Chunky knit stitches form along a bamboo needle that climbs the sock."><i>8</i>Hand-knit</button>
+        <button class="chip" type="button" aria-pressed="false" data-about="Thick threads are strung, then a wooden shuttle carries the yarn across, row by row."><i>9</i>Shuttle loom</button>
     </div>
     <p class="about" id="about">The weave as it is on the site today: loose threads drift in and tighten.</p>
     <div class="actions">
@@ -285,7 +291,92 @@ vec3 wStitch(vec2 st,float q){
   gSet=smoothstep(1.,5.,a); gBg=smoothstep(13.,18.,a);
   return vec3(cv,1.-.35*e/max(half_,.01),a*C);
 }
+// ---- thread-and-tool styles: thick yarn you can see, fed from off stage ----
+vec4 gOv=vec4(0.); float gYarn=0.;
+const vec3 YARN=vec3(.985,.962,.925);
+vec2 at(float s,float t){
+  for(int i=0;i<27;i++){ if(s<=uCum[i+1]||i==26){ float u=(s-uCum[i])/(uCum[i+1]-uCum[i]);
+    vec2 tn=normalize(mix(uTan[i],uTan[i+1],clamp(u,0.,1.))); return uCl[i]+(uCl[i+1]-uCl[i])*u+vec2(-tn.y,tn.x)*t; } }
+  return vec2(0.);
+}
+const vec2 WID[28]=vec2[28](vec2(-62.,55.),vec2(-67.,74.),vec2(-70.,112.),vec2(-62.,142.),vec2(-55.,156.),vec2(-56.,158.),vec2(-62.,153.),vec2(-71.,156.),vec2(-79.,174.),vec2(-85.,209.),vec2(-90.,254.),vec2(-95.,289.),vec2(-102.,290.),vec2(-111.,253.),vec2(-119.,203.),vec2(-126.,168.),vec2(-131.,152.),vec2(-136.,148.),vec2(-141.,150.),vec2(-146.,156.),vec2(-151.,164.),vec2(-156.,171.),vec2(-163.,180.),vec2(-170.,192.),vec2(-163.,193.),vec2(-119.,146.),vec2(-54.,67.),vec2(-21.,27.));
+vec2 wid(float s){ for(int i=0;i<27;i++){ if(s<=uCum[i+1]||i==26) return mix(WID[i],WID[i+1],clamp((s-uCum[i])/(uCum[i+1]-uCum[i]),0.,1.)); } return WID[0]; }
+// round strand with a ply twist running along it
+float ysh(float x,float a,float w){ return (.46+.54*sqrt(max(0.,1.-x*x)))*(.84+.16*sin(a/w*2.4+x*2.2)); }
+void feedYarn(vec2 p,vec2 H,float w,float fade){
+  vec2 A=vec2(1260.,-90.), C=mix(H,A,.5)+vec2(0.,80.+16.*sin(uTime*2.3));
+  float best=1e9,al=0.,acc=0.; vec2 a=H;
+  for(int i=1;i<=10;i++){ float u=float(i)/10.; vec2 b=mix(mix(H,C,u),mix(C,A,u),u);
+    vec2 pa=p-a,ba=b-a; float L=length(ba),h=clamp(dot(pa,ba)/(L*L),0.,1.),dd=length(pa-ba*h);
+    if(dd<best){best=dd;al=acc+h*L;} acc+=L; a=b; }
+  float c=(1.-smoothstep(w-.7*uPx,w+.7*uPx,best))*fade;
+  if(c>gOv.a) gOv=vec4(YARN*ysh(best/w,al,w),c);
+}
+// 6: one thread, laid back and forth in knitted rows
+vec3 wOne(vec2 p,vec2 st,float q){
+  float s=st.x,t=st.y,R=36.,aa=.7*uPx; gDM=R*4.; gDD=R*5.; gClip=1.; gYarn=1.;
+  float rowPos=q*(1410.+gDM+gDD+200.)/R-1., d=rowPos*R-s, cr=floor(rowPos), f=fract(rowPos);
+  vec2 wd=wid((cr+.5)*R)+vec2(-16.,16.); float hd=mod(cr,2.)<1.?mix(wd.x,wd.y,f):mix(wd.y,wd.x,f);
+  float cov=0.,shade=0.,r0=floor(s/R),hw=R*.27;
+  for(int k=-1;k<=1;k++){
+    float r=r0+float(k); if(r>cr) continue;
+    float dir=mod(r,2.)<1.?1.:-1.;
+    float ext=r<cr?1.:1.-smoothstep(-2.,2.,dir*(t-hd));
+    float ph=6.2832*t/(R*1.5)+3.1416*r, sl=.36*6.2832/1.5*cos(ph);
+    float ds=(s-((r+.5)*R+R*.36*sin(ph)))/sqrt(1.+sl*sl);
+    float c=(1.-smoothstep(hw-aa,hw+aa,abs(ds)))*ext;
+    if(c>cov){cov=c;shade=ysh(ds/hw,t*1.3,hw);}
+  }
+  feedYarn(p,at((cr+.5)*R,hd),hw*.8,1.-smoothstep(.93,1.,q));
+  return vec3(cov,shade,d);
+}
+// 7: hand knitted, the live stitches riding on a bamboo needle
+vec3 wHand(vec2 p,vec2 st,float q){
+  float s=st.x,t=st.y,R=34.,Wc=30.,aa=.7*uPx; vec2 wd=wid(s)+vec2(-12.,12.); float W2=wd.y-wd.x; gDM=R*4.; gDD=R*5.; gClip=1.; gYarn=1.;
+  float rowPos=q*(1410.+gDM+gDD+200.)/R-1., cfu=(t-wd.x)/W2, lp=rowPos-clamp(cfu,0.,1.), d=lp*R-s;
+  float cov=0.,shade=0.,r0=floor(s/R),hw=R*.27;
+  float tri=abs(fract(t/Wc)*2.-1.)*2.-1.;
+  for(int k=-1;k<=1;k++){
+    float r=r0+float(k); if(r>lp) continue;
+    float ds=(s-((r+.5)*R+R*.5*tri))*.42;
+    float c=(1.-smoothstep(hw-aa,hw+aa,abs(ds)))*smoothstep(0.,.012,lp-r);
+    if(c>cov){cov=c;shade=ysh(ds/hw,t*2.4,hw);}
+  }
+  float fade=1.-smoothstep(.93,1.,q);
+  // the needle lies along the newest row
+  float sn=(rowPos-cfu+.95)*R, rad=5.5*smoothstep(wd.y+95.,wd.y+35.,t), dn=abs(s-sn);
+  float nc=(1.-smoothstep(rad-aa,rad+aa,dn))*step(wd.x-55.,t)*step(t,wd.y+95.);
+  nc=max(nc,1.-smoothstep(10.-aa,10.+aa,length(vec2(s-sn,t-wd.x+55.))));
+  float mr=texture(uMask,p/SZ).r;
+  nc*=fade*(1.-cov*mr);
+  vec3 bam=vec3(.78,.60,.38)*(.62+.38*sqrt(max(0.,1.-dn*dn/30.)))+vec3(.12)*smoothstep(2.5,0.,abs(s-sn+1.5));
+  gOv=vec4(bam,nc);
+  vec2 wh=wid((floor(rowPos)+.95)*R)+vec2(-12.,12.); feedYarn(p,at((floor(rowPos)+.95)*R,mix(wh.x,wh.y,fract(rowPos))),hw*.8,fade);
+  return vec3(cov,shade,d);
+}
+// 8: a loom you can read: thick warp, a wooden shuttle carrying the weft across
+vec3 wShuttle(vec2 p,vec2 st,float q){
+  float s=st.x,t=st.y,Pw=24.,R=22.,aa=.7*uPx,hw=6.6; gDM=R*5.; gDD=R*6.; gClip=1.; gYarn=1.;
+  float qa=clamp(q/.18,0.,1.), qb=clamp((q-.2)/.8,0.,1.);
+  float rowPos=qb*(1410.+gDM+gDD+200.)/R-.5, d=q>.2?rowPos*R-s:-1e4, cr=floor(rowPos), f=fract(rowPos);
+  vec2 wd=wid((cr+.5)*R)+vec2(-14.,14.); float dc=mod(cr,2.)<1.?1.:-1., hd=dc>0.?mix(wd.x,wd.y,f):mix(wd.y,wd.x,f);
+  float j=floor(t/Pw),h=hash(j),x=clamp(qa*1.4-.4*h,0.,1.),head=-40.+1560.*(1.-(1.-x)*(1.-x));
+  float dw=t-(j+.5)*Pw, cw=(1.-smoothstep(hw-aa,hw+aa,abs(dw)))*(1.-smoothstep(head-4.,head,s)), sw=ysh(dw/hw,s*1.3,hw);
+  float r=floor(s/R),ce=0.,se=0.;
+  if(q>.2&&r<=cr){ float dir=mod(r,2.)<1.?1.:-1., ext=r<cr?1.:1.-smoothstep(-2.,2.,dir*(t-hd));
+    float de=s-(r+.5)*R; ce=(1.-smoothstep(hw-aa,hw+aa,abs(de)))*ext; se=ysh(de/hw,t*1.3,hw); }
+  bool over=mod(r+j,2.)<1.;
+  float shade=over?(ce>.5?se:sw):(cw>.5?sw:se);
+  if(q>.2){
+    float xs=(dc*(t-hd)-70.)/80., ys=s-(cr+.5)*R;
+    float sw2=13.*(1.-xs*xs), a=abs(xs)<1.?1.-smoothstep(sw2-aa,sw2+aa,abs(ys)):0.;
+    vec3 wood=vec3(.52,.34,.2)*(.7+.3*sqrt(max(0.,1.-ys*ys/max(sw2*sw2,1.))))+vec3(.2,.17,.12)*(1.-smoothstep(1.,3.5,abs(ys)))*step(abs(xs),.55);
+    gOv=vec4(wood,a*(1.-smoothstep(.93,1.,q)));
+  }
+  return vec3(max(cw,ce),shade,d);
+}
 vec3 weave(vec2 p){
+  gOv=vec4(0.); gYarn=0.;
   gSet=-1.; gBg=-1.; gClip=0.; gDM=80.; gDD=120.;
   if(uStyle==0) return weave0(p);
   vec2 st=proj(p); gT=st.y; float q=clamp(uProg/.9,0.,1.);
@@ -293,7 +384,10 @@ vec3 weave(vec2 p){
   if(uStyle==2) return wStrung(st,q);
   if(uStyle==3) return wKnit(st,q);
   if(uStyle==4) return wCross(st,q);
-  return wStitch(st,q);
+  if(uStyle==5) return wStitch(st,q);
+  if(uStyle==6) return wOne(p,st,q);
+  if(uStyle==7) return wHand(p,st,q);
+  return wShuttle(p,st,q);
 }
 void main(){
   // the stage can move in on the logo: uFocus (image px) is drawn at uView.xy, magnified uView.z
@@ -347,21 +441,21 @@ void main(){
     float px[5]; float py[5]; px[0]=1.; py[0]=1.;
     for(int i=1;i<5;i++){ px[i]=px[i-1]*n.x; py[i]=py[i-1]*n.y; }
     for(int i=0;i<5;i++){ for(int j=0;j<5-i;j++){ plate+=uPoly[q]*px[i]*py[j]; q++; } }
-    vec3 w=weave(p); float d=w.z,far=smoothstep(230.,330.,abs(gT)),DM=gDM,DD=gDD,sSet=gSet,sBg=gBg,sClip=gClip;
+    vec3 w=weave(p); float d=w.z,far=smoothstep(230.,330.,abs(gT)),DM=gDM,DD=gDD,sSet=gSet,sBg=gBg,sClip=gClip,sYarn=gYarn; vec4 sOv=gOv;
     float settle=sSet>=0.?sSet:smoothstep(DM+DD*.25,DM+DD+50.,d);
     float bgIn=mix(sBg>=0.?sBg:smoothstep(DM*.6,DM+DD+110.,d),smoothstep(.35,.95,uProg),far);
     float allow=mix(m.g,m.r,max(sClip,smoothstep(-10.,DM*.9,d)));
     float cov=w.x*allow;
     vec3 yarnBase=mix(vec3(.95,.945,.965),sock,m.r);
     float twist=.94+.06*sin(dot(p,vec2(.9,1.3))*1.1/max(1.,uPx*.6));
-    vec3 yarn=yarnBase*(.42+.58*w.y)*twist;
+    vec3 yarn=sYarn>0.?YARN*w.y:yarnBase*(.42+.58*w.y)*twist;
     vec3 bg=mix(plate,photo,bgIn*(1.-m.r)+bgIn*m.r*settle);
     // thread shadow on the backdrop
     vec3 ws=weave(p-vec2(7.,10.));
     float sh=ws.x*mix(m.g,m.r,max(sClip,smoothstep(-10.,DM,ws.z)))*(1.-smoothstep(DM*.5,DM+DD,ws.z));
-    bg*=1.-.2*sh*(1.-cov);
+    bg*=1.-(.2+.2*sYarn)*sh*(1.-cov); bg*=1.-.2*gOv.a*(1.-sOv.a);
     col=mix(bg,mix(yarn,sock,settle),cov);
-    col=mix(col,sock,m.r*settle*smoothstep(.0,1.,cov));
+    col=mix(col,sock,m.r*settle*smoothstep(.0,1.,cov)); col=mix(col,sOv.rgb,sOv.a);
     col=mix(col,sock,uDone);
   }
   float a=smoothstep(0.,150.,sp.x)*smoothstep(0.,150.,SZ.x-sp.x)*smoothstep(0.,85.,sp.y)*smoothstep(0.,50.,SZ.y-sp.y);
@@ -564,7 +658,7 @@ function stitchPoint(pe,ts){
 }
 
 /* ---------- timeline ---------- */
-var STYLE=0, DEMO_END=6.0, WEAVE=5.6, F0=-90, F1=S_END+DM+DD+190;
+var STYLE=0, DEMO_END=6.0, NR=[0,0,0,0,0,0,39,41,64], WEAVE=5.6, F0=-90, F1=S_END+DM+DD+190;
 var DONE_AT=5.4, ZIN_AT=5.7, ZIN=1.2, EMB_AT=7.1, S_DUR=MACHINE?4.6:5.6, GAP=.6, D_DUR=MACHINE?3.6:4.4, EMB_LEN=S_DUR+GAP+D_DUR, IN=0.8, OUT=0.9, ZOUT_AT=EMB_AT+EMB_LEN+0.6, ZOUT=1.4, END=ZOUT_AT+ZOUT;
 var RATE=17;   // machine punches a second
 var SW_LEN=D_DUR, swT0=0;
@@ -574,17 +668,17 @@ function frame(now){
   raf=0; var dt=Math.min(0.05,Math.max(0,(now-last)/1000)); last=now;
   var t=(now-t0)/1000, again=false;
   if(mode==='weave'){
-    var k=Math.min(1,Math.max(0,(t-0.25)/WEAVE)); k=k*.82+.18*ease(k);
+    var TS=STYLE>=6?1.7:1, k=Math.min(1,Math.max(0,(t-0.25)/(WEAVE*TS))); k=k*.82+.18*ease(k);
     st.front=F0+(F1-F0)*k;
-    st.done=ease((t-DONE_AT)/0.4);
+    st.done=ease((t-DONE_AT*TS)/0.4);
     view.k=0;
     if(st.done>=1) setHi(true);
     var e=(t-EMB_AT)/EMB_LEN;
     st.stitch=1.02; e=-1;
     var row=Math.min(rowsTotal(),Math.max(0,Math.round(st.front/pitch)));
-    if(STYLE){ var q=Math.min(1,k/.9); if(STYLE===2) q=Math.max(0,(q-.4)/.6); row=Math.round(q*rowsTotal()); }
-    if(STYLE===2&&k<.36){ loomText.textContent='Stringing the threads'; bar.style.setProperty('--p',(k/.36).toFixed(3)); }
-    else if(t<DEMO_END){ loomText.textContent=(STYLE===3?'Knitting row ':STYLE===5?'Stitching row ':'Weaving row ')+row+' of '+rowsTotal(); bar.style.setProperty('--p',(row/rowsTotal()).toFixed(3)); }
+    var tot=NR[STYLE]||rowsTotal(); if(STYLE){ var q=Math.min(1,k/.9); if(STYLE===2) q=Math.max(0,(q-.4)/.6); if(STYLE===8) q=Math.max(0,(q-.2)/.8); row=Math.min(tot,Math.round(q*tot*(STYLE>=6?1.3:1))); }
+    if(STYLE===2&&k<.36||STYLE===8&&k<.18){ var kk=STYLE===2?.36:.18; loomText.textContent='Stringing the threads'; bar.style.setProperty('--p',(k/kk).toFixed(3)); }
+    else if(t<DEMO_END*TS){ loomText.textContent=(STYLE===3||STYLE===6||STYLE===7?'Knitting row ':STYLE===5?'Stitching row ':'Weaving row ')+row+' of '+tot; bar.style.setProperty('--p',(row/tot).toFixed(3)); } else if(false){ bar.style.setProperty('--p',(row/rowsTotal()).toFixed(3)); }
     else { loomText.textContent='Embroidering the signature'; bar.style.setProperty('--p',Math.max(0,Math.min(1,e)).toFixed(3)); }
     // the needle: flies in, follows the pen, flies off
     glow=(e>0&&e<1)?(MACHINE?.4:0):0; if(!(e>0&&e<1)) mach.lift=0;
@@ -596,7 +690,7 @@ function frame(now){
       else if(e<1){ var ms=travel(e)||stitchPoint(pe,(t-EMB_AT)); tipX=ms.x; tipY=ms.y; nAlphaT=1; }
       else { lead(sp,1-(t-EMB_AT-EMB_LEN)/OUT); nAlphaT=(t-EMB_AT-EMB_LEN)<OUT*.45?1:0; }
     }
-    if(t<DEMO_END) again=true; else { mode='idle'; nAlphaT=0; diaA=diaB; loomText.textContent='Finished'; bar.style.setProperty('--p','1'); }
+    if(t<DEMO_END*TS) again=true; else { mode='idle'; nAlphaT=0; diaA=diaB; loomText.textContent='Finished'; bar.style.setProperty('--p','1'); }
   }
   if(mode==='idle'&&pending){ mode='switch'; swT0=now-(view.k>.5?800:0); diaB=THREADS[pending].hex; st.sw=0; loomText.textContent='Restitching the diamond'; }
   if(mode==='switch'){
@@ -646,7 +740,7 @@ function pick(i,go){ STYLE=i; chips.forEach(function(c,n){ c.setAttribute('aria-
   try{ history.replaceState(null,'','?s='+(i+1)); }catch(e){}
   if(go&&gl&&mode!=='none'){ diaA=diaB; play(); } }
 chips.forEach(function(c,n){ c.addEventListener('click',function(){ pick(n,true); }); });
-var s0=parseInt((location.search.match(/[?&]s=(\d)/)||[])[1],10); if(s0>=1&&s0<=chips.length) pick(s0-1,false);
+var s0=parseInt((location.search.match(/[?&]s=(\d)/)||[])[1],10); pick(s0>=1&&s0<=chips.length?s0-1:6,false);
 
 // gentle tilt toward the pointer
 if(!reduce && window.matchMedia('(hover:hover)').matches){
