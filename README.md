@@ -68,3 +68,7 @@ Both circles on `hero-demo-12/` are borderless bubbles: the picture runs to the 
 Every change is checked by a separate QA agent before it goes live or gets reported: `.claude/agents/site-qa.md` (its instructions) runs the kit in `qa/` — click-through flows (cart, checkout, configurator, nav), a screenshot tour on desktop / phone / no-WebGL, and a dead-scroll detector — then looks at every screenshot and returns PASS/FAIL with evidence. See `qa/README.md` to run it yourself. `qa/` and `.claude/` are excluded from deploys.
 
 `buttons/` is a one-page chooser showing six button styles (A to F) for Add to cart / Buy now in the four theme colours; the chosen one is to be applied to the homepage concepts through `tools/make_themes.py`.
+
+## hero-demo-19: weaving styles
+
+The hero's opening weave in six selectable styles (original, crisp loom, strung then woven, knit rows, cross-wound, stitch by stitch) for the client to choose from. Generated from `hero-demo-3/index.html` by `python3 tools/make_weaves.py` (adds a `uStyle` switch to the shader; embroidery is skipped). `?s=1..6` opens a given style. Do not hand-edit.
