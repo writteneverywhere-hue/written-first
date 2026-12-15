@@ -72,3 +72,7 @@ Every change is checked by a separate QA agent before it goes live or gets repor
 ## hero-demo-19: weaving styles
 
 The hero's opening weave in nine selectable styles (1 to 6: original, crisp loom, strung then woven, knit rows, cross-wound, stitch by stitch; 7 to 9 use thick visible yarn and tools: one thread fed from off stage, hand-knit on a bamboo needle, shuttle loom) for the client to choose from. Generated from `hero-demo-3/index.html` by `python3 tools/make_weaves.py` (adds a `uStyle` switch to the shader; embroidery is skipped). `?s=1..9` opens a given style. Do not hand-edit.
+
+## hero-demo-20: the weave as real thread
+
+Three takes on the opening weave (fine loom, knitted, strung then woven) drawn as real cotton thread: lit round strands in the sock's own colours with two soft shadows, no outlines and no drawn tools. Generated from `hero-demo-19/index.html` by `python3 tools/make_weaves2.py` (run `make_weaves.py` first). `?s=1..3` opens a style. Do not hand-edit.
